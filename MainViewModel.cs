@@ -166,6 +166,7 @@ namespace Vision_OpenCV_App
                 "Morphology",
                 "Image Pyramid",
                 "Contour Detection",
+                "Connected Components (Blob)",
 
             };
         }
@@ -257,6 +258,10 @@ namespace Vision_OpenCV_App
 
                 case "Contour Detection":
                     CurrentParameters = new ContourDetectionParams();
+                    break;
+
+                case "Connected Components (Blob)":
+                    CurrentParameters = new ConnectedComponentsParams();
                     break;
 
                 default:

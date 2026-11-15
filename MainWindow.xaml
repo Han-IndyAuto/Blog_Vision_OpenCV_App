@@ -934,6 +934,54 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- Connected Components (Blob) 템플릿 (#35) -->
+        <DataTemplate DataType="{x:Type local:ConnectedComponentsParams}">
+            <StackPanel>
+                <TextBlock Text="Connected Components (Blob) Settings" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Pixel Connectivity (픽셀 연결성)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding ConnectivitySource}" 
+                          SelectedItem="{Binding Connectivity}"
+                          Margin="0,2,0,0" Height="25"/>
+
+                <Separator Margin="0,10,0,5"/>
+
+                <TextBlock Text="Pre-Threshold (이진화 임계값)" Margin="0,5,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0" Maximum="255" Value="{Binding ThresholdValue}" 
+                            VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding ThresholdValue, StringFormat=F0}" Margin="5,0,0,0" TextAlignment="Center" />
+                </Grid>
+
+                <CheckBox Content="Invert Binary (밝은 배경 / 어두운 객체 반전)" 
+                          IsChecked="{Binding InvertBinary}" Margin="0,8,0,0"/>
+
+                <TextBlock Text="Min Blob Area (최소 블롭 면적 필터)" Margin="0,10,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0" Maximum="5000" Value="{Binding MinArea}" 
+                            VerticalAlignment="Center" TickFrequency="10" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding MinArea}" Margin="5,0,0,0" TextAlignment="Center" />
+                </Grid>
+
+                <CheckBox Content="Colorize Blobs (라벨별 고유 색상 분할 표시)" 
+                          IsChecked="{Binding ColorizeBlobs}" Margin="0,10,0,0"/>
+
+                <CheckBox Content="Show Bounding Box, Centroid &amp; Area" 
+                          IsChecked="{Binding ShowStatsAndCentroid}" Margin="0,8,0,0"/>
+
+                <TextBlock Text="* Connectivity4: 상/하/좌/우 4방향 연결 픽셀만 동일 객체로 묶음&#x0a;* Connectivity8: 대각선 포함 8방향 연결 픽셀을 동일 객체로 묶음&#x0a;* 라벨 0번은 항상 배경(Background) 영역을 의미함" 
+                           Foreground="Gray" FontSize="10" Margin="0,15,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

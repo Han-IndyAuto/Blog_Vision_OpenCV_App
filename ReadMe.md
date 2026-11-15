@@ -2,6 +2,23 @@
 ---
 
 
+## 📅 2026년 11월 15일 (Second Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #35 적용. 
+- Image Segmentation (영상 분할) 두 번째 단계로 Connected Components / Blob Labeling (연결 성분 레이블링 및 블롭 분석) 구현. 
+- OpenCvSharp의 `Cv2.ConnectedComponentsWithStats()` 함수를 사용하여 라벨 맵(Labels), 객체별 통계(Stats: Left, Top, Width, Height, Area), 무게중심(Centroids) 동시 추출.
+- PixelConnectivity (Connectivity4, Connectivity8) 선택 기능 및 최소 블롭 면적 필터(MinArea) 추가.
+- 라벨별 고유 색상 분할 시각화(Colorize Blobs) 및 바운딩 박스, 무게중심(Centroid) 마커, 객체 번호/면적 텍스트 오버레이 표시 기능 구현.
+
+---
+
+
 ## 📅 2026년 11월 15일 (First Commit)
 **작성자:** indy  
 **검토자:** indy

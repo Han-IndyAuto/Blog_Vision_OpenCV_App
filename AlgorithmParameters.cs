@@ -1332,4 +1332,99 @@ namespace Vision_OpenCV_App
             .ToList();
     }
 
+    // Connected Components / Blob Labeling (연결 성분 레이블링 및 블롭 분석) 파라미터 클래스 (#35)
+    public class ConnectedComponentsParams : AlgorithmParameters
+    {
+        // 픽셀 연결성 (Connectivity4: 상하좌우 4방향, Connectivity8: 대각선 포함 8방향)
+        private PixelConnectivity _connectivity = PixelConnectivity.Connectivity8;
+        public PixelConnectivity Connectivity
+        {
+            get => _connectivity;
+            set
+            {
+                if (_connectivity == value) return;
+
+                _connectivity = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 전처리 이진화 임계값 (0 ~ 255)
+        private double _thresholdValue = 128;
+        public double ThresholdValue
+        {
+            get => _thresholdValue;
+            set
+            {
+                if (_thresholdValue == value) return;
+
+                _thresholdValue = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 밝은 배경에 어두운 객체일 때 이진화 반전 (BinaryInv) 여부
+        private bool _invertBinary = false;
+        public bool InvertBinary
+        {
+            get => _invertBinary;
+            set
+            {
+                if (_invertBinary == value) return;
+
+                _invertBinary = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 노이즈 제거를 위한 최소 블롭 픽셀 면적 필터 (CC_STAT_AREA)
+        private int _minArea = 100;
+        public int MinArea
+        {
+            get => _minArea;
+            set
+            {
+                if (value < 0) value = 0;
+                if (_minArea == value) return;
+
+                _minArea = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 각 라벨(Blob) 영역을 고유 색상으로 색칠하여 영역 분할 시각화할지 여부
+        private bool _colorizeBlobs = true;
+        public bool ColorizeBlobs
+        {
+            get => _colorizeBlobs;
+            set
+            {
+                if (_colorizeBlobs == value) return;
+
+                _colorizeBlobs = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 바운딩 박스, 무게중심(Centroid) 십자 마커 및 라벨/면적 정보 표시 여부
+        private bool _showStatsAndCentroid = true;
+        public bool ShowStatsAndCentroid
+        {
+            get => _showStatsAndCentroid;
+            set
+            {
+                if (_showStatsAndCentroid == value) return;
+
+                _showStatsAndCentroid = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public List<PixelConnectivity> ConnectivitySource { get; } = new List<PixelConnectivity>
+        {
+            PixelConnectivity.Connectivity4,
+            PixelConnectivity.Connectivity8
+        };
+    }
+
 }

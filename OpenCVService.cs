@@ -1205,6 +1205,139 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Connected Components (Blob)":
+                        if (parameters is ConnectedComponentsParams bParams)
+                        {
+                            using (Mat gray = new Mat())
+                            using (Mat binary = new Mat())
+                            using (Mat labels = new Mat())
+                            using (Mat stats = new Mat())
+                            using (Mat centroids = new Mat())
+                            {
+                                // 1. 그레이스케일 변환 (단일 채널 입력 확보)
+                                if (_srcImage.Channels() == 1)
+                                    _srcImage.CopyTo(gray);
+                                else
+                                    Cv2.CvtColor(_srcImage, gray, ColorConversionCodes.BGR2GRAY);
+
+                                // 2. 전처리 이진화 수행
+                                ThresholdTypes thType = bParams.InvertBinary ? ThresholdTypes.BinaryInv : ThresholdTypes.Binary;
+                                Cv2.Threshold(gray, binary, bParams.ThresholdValue, 255, thType);
+
+                                // 3. ConnectedComponentsWithStats 실행 (라벨 맵, 바운딩 박스/면적 통계, 무게중심 동시 추출)
+                                // 반환값 numLabels는 배경(라벨 0번)을 포함한 전체 라벨 개수
+                                int numLabels = Cv2.ConnectedComponentsWithStats(
+                                    binary,
+                                    labels,
+                                    stats,
+                                    centroids,
+                                    bParams.Connectivity,
+                                    MatType.CV_32S);
+
+                                // 4. 각 라벨의 유효 여부(MinArea 이상) 판별 및 고유 색상 팔레트 생성
+                                Vec3b[] palette = new Vec3b[numLabels];
+                                bool[] isValidLabel = new bool[numLabels];
+                                palette[0] = new Vec3b(0, 0, 0); // 0번 라벨(배경)은 검은색
+
+                                int validCount = 0;
+                                for (int i = 1; i < numLabels; i++)
+                                {
+                                    int area = stats.At<int>(i, (int)ConnectedComponentsTypes.Area);
+                                    if (area >= bParams.MinArea)
+                                    {
+                                        isValidLabel[i] = true;
+                                        validCount++;
+
+                                        // 시각적으로 뚜렷하게 구분되는 고유 색상 생성 (Golden Ratio 색상 분포 활용)
+                                        int b = (int)((i * 67 + 90) % 180 + 75);
+                                        int g = (int)((i * 131 + 140) % 180 + 75);
+                                        int r = (int)((i * 197 + 50) % 180 + 75);
+                                        palette[i] = new Vec3b((byte)b, (byte)g, (byte)r);
+                                    }
+                                    else
+                                    {
+                                        // 최소 면적 미만 노이즈 블롭은 배경처럼 어둡게 제외
+                                        isValidLabel[i] = false;
+                                        palette[i] = new Vec3b(0, 0, 0);
+                                    }
+                                }
+
+                                // 5. 결과 영상 배경 준비 (ColorizeBlobs 여부에 따라 컬러 라벨 맵 또는 원본 영상 사용)
+                                if (bParams.ColorizeBlobs)
+                                {
+                                    _destImage = new Mat(_srcImage.Size(), MatType.CV_8UC3);
+                                    var labelIndexer = labels.GetGenericIndexer<int>();
+                                    var destIndexer = _destImage.GetGenericIndexer<Vec3b>();
+
+                                    int rows = labels.Rows;
+                                    int cols = labels.Cols;
+                                    for (int y = 0; y < rows; y++)
+                                    {
+                                        for (int x = 0; x < cols; x++)
+                                        {
+                                            int lbl = labelIndexer[y, x];
+                                            destIndexer[y, x] = palette[lbl];
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    if (_destImage.Channels() == 1)
+                                        Cv2.CvtColor(_destImage, _destImage, ColorConversionCodes.GRAY2BGR);
+                                }
+
+                                // 6. 바운딩 박스, 무게중심(Centroid), 라벨 번호 및 픽셀 면적(Area) 표시
+                                if (bParams.ShowStatsAndCentroid)
+                                {
+                                    int displayIdx = 0;
+                                    double fontScale = Math.Max(0.5, _destImage.Width / 2200.0);
+                                    int fontThickness = Math.Max(2, (int)Math.Round(fontScale * 2));
+                                    int boxThickness = Math.Max(2, (int)Math.Round(fontScale * 2));
+                                    int markerSize = Math.Max(12, _destImage.Width / 150);
+
+                                    for (int i = 1; i < numLabels; i++)
+                                    {
+                                        if (!isValidLabel[i]) continue;
+                                        displayIdx++;
+
+                                        int left = stats.At<int>(i, (int)ConnectedComponentsTypes.Left);
+                                        int top = stats.At<int>(i, (int)ConnectedComponentsTypes.Top);
+                                        int width = stats.At<int>(i, (int)ConnectedComponentsTypes.Width);
+                                        int height = stats.At<int>(i, (int)ConnectedComponentsTypes.Height);
+                                        int area = stats.At<int>(i, (int)ConnectedComponentsTypes.Area);
+
+                                        double cx = centroids.At<double>(i, 0);
+                                        double cy = centroids.At<double>(i, 1);
+
+                                        // 바운딩 박스 그리기 (빨간색)
+                                        OpenCvSharp.Rect rect = new OpenCvSharp.Rect(left, top, width, height);
+                                        Cv2.Rectangle(_destImage, rect, new Scalar(0, 0, 255), boxThickness, LineTypes.AntiAlias);
+
+                                        // 무게중심(Centroid) 십자 마커 및 중심 원 그리기
+                                        OpenCvSharp.Point centerPt = new OpenCvSharp.Point((int)Math.Round(cx), (int)Math.Round(cy));
+                                        Cv2.DrawMarker(_destImage, centerPt, new Scalar(255, 255, 255), MarkerTypes.Cross, markerSize, boxThickness, LineTypes.AntiAlias);
+                                        Cv2.Circle(_destImage, centerPt, Math.Max(3, boxThickness + 1), new Scalar(0, 0, 255), -1, LineTypes.AntiAlias);
+
+                                        // 라벨 번호 및 면적(Area) 텍스트 표시
+                                        string labelText = $"#{displayIdx}(A:{area})";
+                                        int textY = Math.Max(top - 10, 25);
+                                        Cv2.PutText(
+                                            _destImage,
+                                            labelText,
+                                            new OpenCvSharp.Point(left, textY),
+                                            HersheyFonts.HersheySimplex,
+                                            fontScale,
+                                            new Scalar(0, 255, 255),
+                                            fontThickness,
+                                            LineTypes.AntiAlias);
+                                    }
+                                }
+
+                                resultMessage += $": Blobs={validCount}/{Math.Max(0, numLabels - 1)} (Conn:{bParams.Connectivity}, MinArea:{bParams.MinArea})";
+                            }
+                        }
+                        break;
+
                 }
             });
 
