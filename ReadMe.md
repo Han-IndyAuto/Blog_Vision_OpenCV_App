@@ -2,6 +2,22 @@
 ---
 
 
+## 📅 2026년 11월 15일 (Fourth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #37 적용. 
+- Image Segmentation (영상 분할) 네 번째 단계로 GrabCut & K-Means Segmentation (색상 군집화 및 그래프 컷 기반 전경 추출) 구현. 
+- OpenCvSharp의 `Cv2.Kmeans()` 함수를 활용한 K-평균 색상 클러스터링 분할 및 `Cv2.GrabCut()` 함수를 활용한 사각형 ROI 기반 전경(Foreground) 분리 추출 구현.
+- `ColorSegmentationMethod` (`KMeansClustering`, `GrabCutRect`) 전환 시 WPF `DataTrigger`를 통해 각 알고리즘 전용 파라미터 UI가 동적으로 표시되도록 구성.
+
+---
+
+
 ## 📅 2026년 11월 15일 (Third Commit)
 **작성자:** indy  
 **검토자:** indy

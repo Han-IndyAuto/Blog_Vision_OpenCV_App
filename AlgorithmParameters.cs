@@ -1531,4 +1531,110 @@ namespace Vision_OpenCV_App
             .ToList();
     }
 
+    // GrabCut & K-Means 색상/기계학습 기반 영역 분할 알고리즘 선택 열거형 (#37)
+    public enum ColorSegmentationMethod
+    {
+        KMeansClustering,   // Cv2.Kmeans 기반 K-평균 색상 군집화 영역 분할
+        GrabCutRect         // Cv2.GrabCut 기반 사각형 ROI 전경(Foreground) 분리 추출
+    }
+
+    // GrabCut & K-Means Segmentation 파라미터 클래스 (#37)
+    public class GrabCutKMeansParams : AlgorithmParameters
+    {
+        private ColorSegmentationMethod _selectedMethod = ColorSegmentationMethod.KMeansClustering;
+        public ColorSegmentationMethod SelectedMethod
+        {
+            get => _selectedMethod;
+            set
+            {
+                if (_selectedMethod == value) return;
+
+                _selectedMethod = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // [K-Means 옵션] 군집(Cluster) 개수 K (2 ~ 12)
+        private int _clusterCountK = 4;
+        public int ClusterCountK
+        {
+            get => _clusterCountK;
+            set
+            {
+                if (value < 2) value = 2;
+                if (value > 16) value = 16;
+                if (_clusterCountK == value) return;
+
+                _clusterCountK = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // [K-Means 옵션] 초기 중심점 탐색 반복 시도 횟수 (1 ~ 10)
+        private int _attempts = 3;
+        public int Attempts
+        {
+            get => _attempts;
+            set
+            {
+                if (value < 1) value = 1;
+                if (value > 10) value = 10;
+                if (_attempts == value) return;
+
+                _attempts = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // [GrabCut 옵션] GMM 및 Graph-Cut 반복 횟수 (1 ~ 10)
+        private int _grabCutIterations = 5;
+        public int GrabCutIterations
+        {
+            get => _grabCutIterations;
+            set
+            {
+                if (value < 1) value = 1;
+                if (value > 10) value = 10;
+                if (_grabCutIterations == value) return;
+
+                _grabCutIterations = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // [GrabCut 옵션] 이미지 가장자리 대비 전경 사각형(Rect) 여백 비율 (5% ~ 40%)
+        private int _roiMarginPercent = 12;
+        public int RoiMarginPercent
+        {
+            get => _roiMarginPercent;
+            set
+            {
+                if (value < 2) value = 2;
+                if (value > 45) value = 45;
+                if (_roiMarginPercent == value) return;
+
+                _roiMarginPercent = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // [GrabCut 옵션] 결과 영상 위에 초기 지정 사각형(Rect) 표시 여부
+        private bool _showGrabCutRect = true;
+        public bool ShowGrabCutRect
+        {
+            get => _showGrabCutRect;
+            set
+            {
+                if (_showGrabCutRect == value) return;
+
+                _showGrabCutRect = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public List<ColorSegmentationMethod> MethodSource { get; } = Enum.GetValues(typeof(ColorSegmentationMethod))
+            .Cast<ColorSegmentationMethod>()
+            .ToList();
+    }
+
 }

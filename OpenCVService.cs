@@ -1544,6 +1544,161 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "GrabCut & K-Means":
+                        if (parameters is GrabCutKMeansParams gkParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            {
+                                // 1. 3채널 BGR 컬러 영상 확보
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                int rows = srcBgr.Rows;
+                                int cols = srcBgr.Cols;
+
+                                if (gkParams.SelectedMethod == ColorSegmentationMethod.KMeansClustering)
+                                {
+                                    // [방식 1] K-Means 색상 군집화 영역 분할 (Cv2.Kmeans)
+                                    // 2차원(Rows x Cols) 3채널 영상을 (Rows * Cols) x 3 크기의 32비트 실수형(CV_32F) 2차원 행렬로 변환
+                                    using (Mat reshaped = srcBgr.Reshape(1, rows * cols))
+                                    using (Mat samples = new Mat())
+                                    using (Mat labels = new Mat())
+                                    using (Mat centers = new Mat())
+                                    {
+                                        reshaped.ConvertTo(samples, MatType.CV_32FC1);
+
+                                        int k = gkParams.ClusterCountK;
+                                        TermCriteria criteria = new TermCriteria(CriteriaTypes.Eps | CriteriaTypes.MaxIter, 15, 1.0);
+
+                                        // K-Means++ 초기 중심점 알고리즘(PpCenters)으로 K개의 대표 색상 클러스터 계산
+                                        double compactness = Cv2.Kmeans(
+                                            samples,
+                                            k,
+                                            labels,
+                                            criteria,
+                                            gkParams.Attempts,
+                                            KMeansFlags.PpCenters,
+                                            centers);
+
+                                        // 계산된 K개의 클러스터 중심 색상(B, G, R)을 byte 배열로 추출
+                                        Vec3b[] clusterColors = new Vec3b[k];
+                                        for (int i = 0; i < k; i++)
+                                        {
+                                            byte b = (byte)Math.Clamp(Math.Round(centers.At<float>(i, 0)), 0, 255);
+                                            byte g = (byte)Math.Clamp(Math.Round(centers.At<float>(i, 1)), 0, 255);
+                                            byte r = (byte)Math.Clamp(Math.Round(centers.At<float>(i, 2)), 0, 255);
+                                            clusterColors[i] = new Vec3b(b, g, r);
+                                        }
+
+                                        // 각 픽셀을 자신이 속한 클러스터의 대표 색상으로 치환하여 영역 분할 결과 영상 생성
+                                        _destImage = new Mat(srcBgr.Size(), MatType.CV_8UC3);
+                                        var labelIndexer = labels.GetGenericIndexer<int>();
+                                        var destIndexer = _destImage.GetGenericIndexer<Vec3b>();
+
+                                        int idx = 0;
+                                        for (int y = 0; y < rows; y++)
+                                        {
+                                            for (int x = 0; x < cols; x++)
+                                            {
+                                                int clusterIdx = labelIndexer[idx++, 0];
+                                                destIndexer[y, x] = clusterColors[clusterIdx];
+                                            }
+                                        }
+
+                                        resultMessage += $": K-Means Clustering (K={k}, Attempts={gkParams.Attempts})";
+                                    }
+                                }
+                                else
+                                {
+                                    // [방식 2] GrabCut 사각형 ROI 기반 전경 객체 분리 추출 (Cv2.GrabCut)
+                                    int marginX = Math.Max(5, (int)Math.Round(cols * (gkParams.RoiMarginPercent / 100.0)));
+                                    int marginY = Math.Max(5, (int)Math.Round(rows * (gkParams.RoiMarginPercent / 100.0)));
+                                    OpenCvSharp.Rect roiRect = new OpenCvSharp.Rect(
+                                        marginX,
+                                        marginY,
+                                        Math.Max(10, cols - 2 * marginX),
+                                        Math.Max(10, rows - 2 * marginY));
+
+                                    // 고해상도 이미지에서도 빠른 응답성을 보장하기 위해 필요 시 내부 연산 해상도 최적화
+                                    double scale = 1.0;
+                                    int maxDim = Math.Max(cols, rows);
+                                    if (maxDim > 700)
+                                        scale = 700.0 / maxDim;
+
+                                    using (Mat workImg = new Mat())
+                                    using (Mat workMask = new Mat())
+                                    using (Mat fullMask = new Mat())
+                                    using (Mat bgdModel = new Mat())
+                                    using (Mat fgdModel = new Mat())
+                                    {
+                                        OpenCvSharp.Rect workRect;
+                                        if (scale < 1.0)
+                                        {
+                                            Cv2.Resize(srcBgr, workImg, new OpenCvSharp.Size((int)Math.Round(cols * scale), (int)Math.Round(rows * scale)), 0, 0, InterpolationFlags.Area);
+                                            workRect = new OpenCvSharp.Rect(
+                                                (int)Math.Round(roiRect.X * scale),
+                                                (int)Math.Round(roiRect.Y * scale),
+                                                Math.Max(5, (int)Math.Round(roiRect.Width * scale)),
+                                                Math.Max(5, (int)Math.Round(roiRect.Height * scale)));
+                                        }
+                                        else
+                                        {
+                                            srcBgr.CopyTo(workImg);
+                                            workRect = roiRect;
+                                        }
+
+                                        // Cv2.GrabCut 실행 (InitWithRect: 사각형 바깥은 확실한 배경 GC_BGD=0으로 초기화)
+                                        Cv2.GrabCut(
+                                            workImg,
+                                            workMask,
+                                            workRect,
+                                            bgdModel,
+                                            fgdModel,
+                                            gkParams.GrabCutIterations,
+                                            GrabCutModes.InitWithRect);
+
+                                        if (scale < 1.0)
+                                            Cv2.Resize(workMask, fullMask, srcBgr.Size(), 0, 0, InterpolationFlags.Nearest);
+                                        else
+                                            workMask.CopyTo(fullMask);
+
+                                        // 결과 마스크에서 확실한 전경(GC_FGD = 1) 및 잠재적 전경(GC_PR_FGD = 3) 픽셀만 추출
+                                        _destImage = new Mat(srcBgr.Size(), MatType.CV_8UC3, new Scalar(0, 0, 0));
+                                        var maskIndexer = fullMask.GetGenericIndexer<byte>();
+                                        var srcIndexer = srcBgr.GetGenericIndexer<Vec3b>();
+                                        var destIndexer = _destImage.GetGenericIndexer<Vec3b>();
+
+                                        int fgPixelCount = 0;
+                                        for (int y = 0; y < rows; y++)
+                                        {
+                                            for (int x = 0; x < cols; x++)
+                                            {
+                                                byte m = maskIndexer[y, x];
+                                                if (m == (byte)GrabCutClasses.FGD || m == (byte)GrabCutClasses.PR_FGD)
+                                                {
+                                                    destIndexer[y, x] = srcIndexer[y, x];
+                                                    fgPixelCount++;
+                                                }
+                                            }
+                                        }
+
+                                        // 초기 지정된 GrabCut ROI 사각형 표시 옵션
+                                        if (gkParams.ShowGrabCutRect)
+                                        {
+                                            int boxThickness = Math.Max(2, cols / 400);
+                                            Cv2.Rectangle(_destImage, roiRect, new Scalar(0, 255, 0), boxThickness, LineTypes.AntiAlias);
+                                        }
+
+                                        double fgRatio = (fgPixelCount * 100.0) / (rows * cols);
+                                        resultMessage += $": GrabCut Foreground={fgRatio:F1}% (Margin:{gkParams.RoiMarginPercent}%, Iter:{gkParams.GrabCutIterations})";
+                                    }
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

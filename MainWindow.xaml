@@ -1038,6 +1038,105 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- GrabCut & K-Means Segmentation 템플릿 (#37) -->
+        <DataTemplate DataType="{x:Type local:GrabCutKMeansParams}">
+            <StackPanel>
+                <TextBlock Text="GrabCut &amp; K-Means Settings" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Segmentation Method (분할 알고리즘)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding MethodSource}" 
+                          SelectedItem="{Binding SelectedMethod}"
+                          Margin="0,2,0,0" Height="25"/>
+
+                <Separator Margin="0,10,0,5"/>
+
+                <!-- K-Means 전용 설정 영역 -->
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedMethod}" Value="KMeansClustering">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+
+                    <TextBlock Text="[ K-Means Color Clustering ]" FontWeight="SemiBold" Foreground="#104E8B"/>
+
+                    <TextBlock Text="Cluster Count K (색상 군집 개수)" Margin="0,8,0,0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="50"/>
+                        </Grid.ColumnDefinitions>
+                        <Slider Grid.Column="0" Minimum="2" Maximum="12" Value="{Binding ClusterCountK}" 
+                                VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                        <TextBox Grid.Column="1" Text="{Binding ClusterCountK}" Margin="5,0,0,0" TextAlignment="Center" />
+                    </Grid>
+
+                    <TextBlock Text="Attempts (초기 중심 탐색 반복 횟수)" Margin="0,10,0,0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="50"/>
+                        </Grid.ColumnDefinitions>
+                        <Slider Grid.Column="0" Minimum="1" Maximum="10" Value="{Binding Attempts}" 
+                                VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                        <TextBox Grid.Column="1" Text="{Binding Attempts}" Margin="5,0,0,0" TextAlignment="Center" />
+                    </Grid>
+
+                    <TextBlock Text="* K개의 대표 색상 중심(Centroid)으로 모든 픽셀을 군집화하여 양자화/분할합니다." 
+                               Foreground="Gray" FontSize="10" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <!-- GrabCut 전용 설정 영역 -->
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedMethod}" Value="GrabCutRect">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+
+                    <TextBlock Text="[ GrabCut Foreground Extraction ]" FontWeight="SemiBold" Foreground="#104E8B"/>
+
+                    <TextBlock Text="ROI Margin % (배경 제외 사각형 여백 비율)" Margin="0,8,0,0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="50"/>
+                        </Grid.ColumnDefinitions>
+                        <Slider Grid.Column="0" Minimum="5" Maximum="40" Value="{Binding RoiMarginPercent}" 
+                                VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                        <TextBox Grid.Column="1" Text="{Binding RoiMarginPercent}" Margin="5,0,0,0" TextAlignment="Center" />
+                    </Grid>
+
+                    <TextBlock Text="GrabCut Iterations (GMM 반복 횟수)" Margin="0,10,0,0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="50"/>
+                        </Grid.ColumnDefinitions>
+                        <Slider Grid.Column="0" Minimum="1" Maximum="10" Value="{Binding GrabCutIterations}" 
+                                VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                        <TextBox Grid.Column="1" Text="{Binding GrabCutIterations}" Margin="5,0,0,0" TextAlignment="Center" />
+                    </Grid>
+
+                    <CheckBox Content="Show Initial GrabCut ROI Rectangle" 
+                              IsChecked="{Binding ShowGrabCutRect}" Margin="0,10,0,0"/>
+
+                    <TextBlock Text="* 사각형 바깥은 확실한 배경(GC_BGD)으로 두고, 내부에서 GMM 및 Graph-Cut으로 전경(GC_FGD / GC_PR_FGD)만 추출합니다." 
+                               Foreground="Gray" FontSize="10" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

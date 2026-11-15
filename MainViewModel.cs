@@ -168,6 +168,7 @@ namespace Vision_OpenCV_App
                 "Contour Detection",
                 "Connected Components (Blob)",
                 "Watershed Segmentation",
+                "GrabCut & K-Means",
 
             };
         }
@@ -267,6 +268,10 @@ namespace Vision_OpenCV_App
 
                 case "Watershed Segmentation":
                     CurrentParameters = new WatershedParams();
+                    break;
+
+                case "GrabCut & K-Means":
+                    CurrentParameters = new GrabCutKMeansParams();
                     break;
 
                 default:
