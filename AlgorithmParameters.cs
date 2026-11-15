@@ -1427,4 +1427,108 @@ namespace Vision_OpenCV_App
         };
     }
 
+    // Watershed 알고리즘 단계별 시각화 모드 (#36)
+    public enum WatershedDisplayMode
+    {
+        WatershedResult,        // 최종 Watershed 분할 결과 (영역별 컬러 오버레이 + 경계선 표시)
+        DistanceTransform,      // 거리 변환 (Cv2.DistanceTransform) 맵 시각화
+        SureForegroundMarkers   // 확실한 전경 씨앗 마커(Seed) 및 불확실 영역(Unknown) 시각화
+    }
+
+    // Watershed Segmentation (거리 변환 및 마커 기반 분수령 영역 분할) 파라미터 클래스 (#36)
+    public class WatershedParams : AlgorithmParameters
+    {
+        // 단계별 결과 확인을 위한 화면 표시 모드
+        private WatershedDisplayMode _displayMode = WatershedDisplayMode.WatershedResult;
+        public WatershedDisplayMode DisplayMode
+        {
+            get => _displayMode;
+            set
+            {
+                if (_displayMode == value) return;
+
+                _displayMode = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 전처리 이진화 임계값 (0 ~ 255)
+        private double _thresholdValue = 128;
+        public double ThresholdValue
+        {
+            get => _thresholdValue;
+            set
+            {
+                if (_thresholdValue == value) return;
+
+                _thresholdValue = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 밝은 배경에 어두운 객체일 때 이진화 반전 (BinaryInv) 여부
+        private bool _invertBinary = false;
+        public bool InvertBinary
+        {
+            get => _invertBinary;
+            set
+            {
+                if (_invertBinary == value) return;
+
+                _invertBinary = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 거리 변환(Distance Transform) 최대값 대비 확실한 전경(Sure Foreground Seed) 임계 비율 (0.05 ~ 0.90)
+        private double _distanceThresholdRatio = 0.35;
+        public double DistanceThresholdRatio
+        {
+            get => _distanceThresholdRatio;
+            set
+            {
+                if (value < 0.05) value = 0.05;
+                if (value > 0.95) value = 0.95;
+                if (Math.Abs(_distanceThresholdRatio - value) < 0.001) return;
+
+                _distanceThresholdRatio = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 노이즈 제거 및 배경 팽창(Dilate)을 위한 모폴로지 커널 크기 (홀수: 1, 3, 5, 7...)
+        private int _morphKernelSize = 3;
+        public int MorphKernelSize
+        {
+            get => _morphKernelSize;
+            set
+            {
+                if (value < 1) value = 1;
+                if (value % 2 == 0) value += 1;
+                if (_morphKernelSize == value) return;
+
+                _morphKernelSize = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 분할된 각 마커 영역의 바운딩 박스 및 라벨 번호 표시 여부
+        private bool _showRegionLabels = true;
+        public bool ShowRegionLabels
+        {
+            get => _showRegionLabels;
+            set
+            {
+                if (_showRegionLabels == value) return;
+
+                _showRegionLabels = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public List<WatershedDisplayMode> DisplayModeSource { get; } = Enum.GetValues(typeof(WatershedDisplayMode))
+            .Cast<WatershedDisplayMode>()
+            .ToList();
+    }
+
 }

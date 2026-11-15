@@ -2,6 +2,22 @@
 ---
 
 
+## 📅 2026년 11월 15일 (Third Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #36 적용. 
+- Image Segmentation (영상 분할) 세 번째 단계로 Watershed Segmentation (거리 변환 및 마커 기반 분수령 알고리즘) 구현. 
+- OpenCvSharp의 `Cv2.DistanceTransform()` 및 `Cv2.Watershed()` 함수를 결합하여 서로 맞닿거나 인접한 객체들을 지형학적 분수령 원리로 분리.
+- 단계별 시각화 모드(`WatershedDisplayMode`: `DistanceTransform`, `SureForegroundMarkers`, `WatershedResult`) 및 거리 임계 비율(`DistanceThresholdRatio`), 모폴로지 커널 크기(`MorphKernelSize`) 조절 기능 추가.
+
+---
+
+
 ## 📅 2026년 11월 15일 (Second Commit)
 **작성자:** indy  
 **검토자:** indy

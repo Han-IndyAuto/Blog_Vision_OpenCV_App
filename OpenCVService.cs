@@ -1338,6 +1338,212 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Watershed Segmentation":
+                        if (parameters is WatershedParams wParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat gray = new Mat())
+                            using (Mat binary = new Mat())
+                            using (Mat opening = new Mat())
+                            using (Mat sureBg = new Mat())
+                            using (Mat dist = new Mat())
+                            using (Mat sureFgFloat = new Mat())
+                            using (Mat sureFg = new Mat())
+                            using (Mat unknown = new Mat())
+                            using (Mat markers = new Mat())
+                            using (Mat stats = new Mat())
+                            using (Mat centroids = new Mat())
+                            {
+                                // 1. 입력 영상의 3채널(BGR) 및 1채널(Gray) 확보 (Cv2.Watershed는 8비트 3채널 컬러 영상을 입력으로 요구함)
+                                if (_srcImage.Channels() == 1)
+                                {
+                                    _srcImage.CopyTo(gray);
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                }
+                                else
+                                {
+                                    _srcImage.CopyTo(srcBgr);
+                                    Cv2.CvtColor(_srcImage, gray, ColorConversionCodes.BGR2GRAY);
+                                }
+
+                                // 2. 전처리 이진화 수행
+                                ThresholdTypes thType = wParams.InvertBinary ? ThresholdTypes.BinaryInv : ThresholdTypes.Binary;
+                                Cv2.Threshold(gray, binary, wParams.ThresholdValue, 255, thType);
+
+                                // 3. 모폴로지 Opening 연산으로 미세 노이즈 제거 및 Dilation으로 확실한 배경(Sure Background) 영역 확보
+                                int kSize = Math.Max(1, wParams.MorphKernelSize);
+                                if (kSize % 2 == 0) kSize += 1;
+                                using (Mat kernel = Cv2.GetStructuringElement(MorphShapes.Rect, new OpenCvSharp.Size(kSize, kSize)))
+                                {
+                                    Cv2.MorphologyEx(binary, opening, MorphTypes.Open, kernel, iterations: 1);
+                                    Cv2.Dilate(opening, sureBg, kernel, iterations: 3);
+                                }
+
+                                // 4. 거리 변환 (Distance Transform) 수행: 각 전경 픽셀에서 가장 가까운 배경(0)까지의 유클리드 거리(L2) 계산
+                                Cv2.DistanceTransform(opening, dist, DistanceTypes.L2, DistanceTransformMasks.Mask5);
+                                Cv2.MinMaxLoc(dist, out _, out double maxDist);
+
+                                // 5. 거리 변환 최대값의 일정 비율(DistanceThresholdRatio) 이상인 중심부 봉우리만 추출하여 확실한 전경(Sure Foreground Seed) 확보
+                                double distThresh = maxDist * wParams.DistanceThresholdRatio;
+                                Cv2.Threshold(dist, sureFgFloat, distThresh, 255, ThresholdTypes.Binary);
+                                sureFgFloat.ConvertTo(sureFg, MatType.CV_8UC1);
+
+                                // 6. 불확실한 경계 영역 (Unknown Region = Sure Background - Sure Foreground) 계산
+                                Cv2.Subtract(sureBg, sureFg, unknown);
+
+                                // 7. 확실한 전경 씨앗(Sure Foreground)들에 대해 ConnectedComponents로 마커 번호 부여
+                                // 기본 라벨: 배경=0, 씨앗 객체=1, 2, 3...
+                                int numSeedLabels = Cv2.ConnectedComponentsWithStats(
+                                    sureFg,
+                                    markers,
+                                    stats,
+                                    centroids,
+                                    PixelConnectivity.Connectivity8,
+                                    MatType.CV_32S);
+
+                                int objectCount = Math.Max(0, numSeedLabels - 1);
+
+                                // 마커용 고유 색상 팔레트 생성 (마커 번호가 +1 시프트되므로 numSeedLabels + 2 크기로 준비)
+                                Vec3b[] palette = new Vec3b[numSeedLabels + 2];
+                                palette[0] = new Vec3b(70, 70, 70); // Unknown 영역용 어두운 회색
+                                palette[1] = new Vec3b(0, 0, 0);    // 확실한 배경(1번)은 검은색
+                                for (int i = 1; i < numSeedLabels; i++)
+                                {
+                                    int b = (int)((i * 67 + 90) % 180 + 75);
+                                    int g = (int)((i * 131 + 140) % 180 + 75);
+                                    int r = (int)((i * 197 + 50) % 180 + 75);
+                                    palette[i + 1] = new Vec3b((byte)b, (byte)g, (byte)r);
+                                }
+
+                                // 8. Watershed 입력 규격에 맞게 마커 값 조정:
+                                // - 모든 마커에 +1을 더해 확실한 배경(Sure Background)을 1로, 전경 씨앗들을 2, 3, 4...로 변경
+                                // - 불확실한 경계 영역(unknown == 255)은 마커 값을 0으로 설정하여 Watershed가 침수(Flooding)시킬 대상으로 지정
+                                var markerIndexer = markers.GetGenericIndexer<int>();
+                                var unknownIndexer = unknown.GetGenericIndexer<byte>();
+                                int rows = markers.Rows;
+                                int cols = markers.Cols;
+
+                                for (int y = 0; y < rows; y++)
+                                {
+                                    for (int x = 0; x < cols; x++)
+                                    {
+                                        int m = markerIndexer[y, x] + 1;
+                                        if (unknownIndexer[y, x] == 255)
+                                            m = 0;
+                                        markerIndexer[y, x] = m;
+                                    }
+                                }
+
+                                // 9. 선택된 DisplayMode에 따라 시각화 수행
+                                if (wParams.DisplayMode == WatershedDisplayMode.DistanceTransform)
+                                {
+                                    // 거리 변환 맵을 0~255로 정규화한 뒤 Jet 컬러맵으로 고도(거리) 시각화
+                                    using (Mat distNorm = new Mat())
+                                    using (Mat dist8u = new Mat())
+                                    using (Mat colorMap = new Mat())
+                                    {
+                                        Cv2.Normalize(dist, distNorm, 0, 255, NormTypes.MinMax);
+                                        distNorm.ConvertTo(dist8u, MatType.CV_8UC1);
+                                        Cv2.ApplyColorMap(dist8u, colorMap, ColormapTypes.Jet);
+
+                                        _destImage = new Mat(_srcImage.Size(), MatType.CV_8UC3, new Scalar(0, 0, 0));
+                                        colorMap.CopyTo(_destImage, opening); // 전경 영역에만 거리 컬러맵 표시
+                                    }
+                                    resultMessage += $": DistanceTransform (MaxDist:{maxDist:F1}, Ratio:{wParams.DistanceThresholdRatio:F2})";
+                                }
+                                else if (wParams.DisplayMode == WatershedDisplayMode.SureForegroundMarkers)
+                                {
+                                    // 침수 전 마커 상태 시각화: 배경(검정), 불확실 경계 영역(회색), 확실한 전경 씨앗 마커(고유 컬러)
+                                    _destImage = new Mat(_srcImage.Size(), MatType.CV_8UC3);
+                                    var destIndexer = _destImage.GetGenericIndexer<Vec3b>();
+
+                                    for (int y = 0; y < rows; y++)
+                                    {
+                                        for (int x = 0; x < cols; x++)
+                                        {
+                                            int m = markerIndexer[y, x];
+                                            if (m >= 0 && m < palette.Length)
+                                                destIndexer[y, x] = palette[m];
+                                            else
+                                                destIndexer[y, x] = new Vec3b(0, 0, 0);
+                                        }
+                                    }
+                                    resultMessage += $": SureForeground Seeds={objectCount} (Ratio:{wParams.DistanceThresholdRatio:F2})";
+                                }
+                                else
+                                {
+                                    // 10. Cv2.Watershed 실행! (불확실 영역 0이 인접 씨앗 마커로 채워지고, 영역이 만나는 분수령 댐 경계선은 -1로 설정됨)
+                                    Cv2.Watershed(srcBgr, markers);
+
+                                    _destImage = srcBgr.Clone();
+                                    var srcIndexer = srcBgr.GetGenericIndexer<Vec3b>();
+                                    var destIndexer = _destImage.GetGenericIndexer<Vec3b>();
+
+                                    for (int y = 1; y < rows - 1; y++)
+                                    {
+                                        for (int x = 1; x < cols - 1; x++)
+                                        {
+                                            int m = markerIndexer[y, x];
+
+                                            // 분수령 경계선(-1)이거나 인접 픽셀과 마커가 다른 경계면이면 선명한 빨간색(댐 경계선)으로 표시
+                                            bool isBoundary = (m == -1) ||
+                                                (m >= 2 && (markerIndexer[y, x + 1] != m || markerIndexer[y + 1, x] != m));
+
+                                            if (isBoundary)
+                                            {
+                                                destIndexer[y, x] = new Vec3b(0, 0, 255);
+                                                destIndexer[y - 1, x] = new Vec3b(0, 0, 255);
+                                                destIndexer[y, x - 1] = new Vec3b(0, 0, 255);
+                                            }
+                                            else if (m >= 2 && m < palette.Length)
+                                            {
+                                                // 분할된 각 객체 영역 내부는 고유 컬러와 원본 영상을 블렌딩하여 색칠
+                                                Vec3b orig = srcIndexer[y, x];
+                                                Vec3b col = palette[m];
+                                                destIndexer[y, x] = new Vec3b(
+                                                    (byte)(orig.Item0 * 0.35 + col.Item0 * 0.65),
+                                                    (byte)(orig.Item1 * 0.35 + col.Item1 * 0.65),
+                                                    (byte)(orig.Item2 * 0.35 + col.Item2 * 0.65));
+                                            }
+                                        }
+                                    }
+
+                                    // 11. 분할된 마커 중심점 및 번호 표시 옵션
+                                    if (wParams.ShowRegionLabels)
+                                    {
+                                        double fontScale = Math.Max(0.5, _destImage.Width / 2000.0);
+                                        int fontThickness = Math.Max(2, (int)Math.Round(fontScale * 2));
+
+                                        for (int i = 1; i < numSeedLabels; i++)
+                                        {
+                                            int left = stats.At<int>(i, (int)ConnectedComponentsTypes.Left);
+                                            int top = stats.At<int>(i, (int)ConnectedComponentsTypes.Top);
+                                            double cx = centroids.At<double>(i, 0);
+                                            double cy = centroids.At<double>(i, 1);
+
+                                            OpenCvSharp.Point centerPt = new OpenCvSharp.Point((int)Math.Round(cx), (int)Math.Round(cy));
+                                            Cv2.Circle(_destImage, centerPt, Math.Max(4, fontThickness + 2), new Scalar(0, 0, 255), -1, LineTypes.AntiAlias);
+
+                                            string labelText = $"#{i}";
+                                            int textY = Math.Max(top - 10, 25);
+                                            Cv2.PutText(
+                                                _destImage,
+                                                labelText,
+                                                new OpenCvSharp.Point(left, textY),
+                                                HersheyFonts.HersheySimplex,
+                                                fontScale,
+                                                new Scalar(0, 255, 255),
+                                                fontThickness,
+                                                LineTypes.AntiAlias);
+                                        }
+                                    }
+
+                                    resultMessage += $": Watershed Regions={objectCount} (Ratio:{wParams.DistanceThresholdRatio:F2}, Kernel:{kSize})";
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

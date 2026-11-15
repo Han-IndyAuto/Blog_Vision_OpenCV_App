@@ -167,6 +167,7 @@ namespace Vision_OpenCV_App
                 "Image Pyramid",
                 "Contour Detection",
                 "Connected Components (Blob)",
+                "Watershed Segmentation",
 
             };
         }
@@ -262,6 +263,10 @@ namespace Vision_OpenCV_App
 
                 case "Connected Components (Blob)":
                     CurrentParameters = new ConnectedComponentsParams();
+                    break;
+
+                case "Watershed Segmentation":
+                    CurrentParameters = new WatershedParams();
                     break;
 
                 default:
