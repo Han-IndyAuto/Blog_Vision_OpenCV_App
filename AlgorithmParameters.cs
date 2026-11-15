@@ -1217,4 +1217,119 @@ namespace Vision_OpenCV_App
         };
     }
 
+    // Contour Detection (외곽선 검출 및 영역 분할) 파라미터 클래스 (#34)
+    public class ContourDetectionParams : AlgorithmParameters
+    {
+        private RetrievalModes _retrievalMode = RetrievalModes.Tree;
+        public RetrievalModes RetrievalMode
+        {
+            get => _retrievalMode;
+            set
+            {
+                if (_retrievalMode == value) return;
+
+                _retrievalMode = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private ContourApproximationModes _approxMethod = ContourApproximationModes.ApproxSimple;
+        public ContourApproximationModes ApproxMethod
+        {
+            get => _approxMethod;
+            set
+            {
+                if (_approxMethod == value) return;
+
+                _approxMethod = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 전처리 이진화 임계값 (0 ~ 255)
+        private double _thresholdValue = 128;
+        public double ThresholdValue
+        {
+            get => _thresholdValue;
+            set
+            {
+                if (_thresholdValue == value) return;
+
+                _thresholdValue = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 밝은 배경에 어두운 객체일 때 이진화 반전 (BinaryInv) 여부
+        private bool _invertBinary = false;
+        public bool InvertBinary
+        {
+            get => _invertBinary;
+            set
+            {
+                if (_invertBinary == value) return;
+
+                _invertBinary = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 노이즈 제거를 위한 최소 외곽선 면적 필터
+        private int _minArea = 100;
+        public int MinArea
+        {
+            get => _minArea;
+            set
+            {
+                if (value < 0) value = 0;
+                if (_minArea == value) return;
+
+                _minArea = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 외곽선 그리기 두께
+        private int _thickness = 2;
+        public int Thickness
+        {
+            get => _thickness;
+            set
+            {
+                if (value < 1) value = 1;
+                if (_thickness == value) return;
+
+                _thickness = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // Bounding Box (바운딩 박스) 및 라벨 표시 여부
+        private bool _showBoundingBox = true;
+        public bool ShowBoundingBox
+        {
+            get => _showBoundingBox;
+            set
+            {
+                if (_showBoundingBox == value) return;
+
+                _showBoundingBox = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // FloodFill / ConnectedComponents 전용 모드 제외한 표준 FindContours 검색 모드 목록
+        public List<RetrievalModes> RetrievalModeSource { get; } = new List<RetrievalModes>
+        {
+            RetrievalModes.External,
+            RetrievalModes.List,
+            RetrievalModes.CComp,
+            RetrievalModes.Tree
+        };
+
+        public List<ContourApproximationModes> ApproxMethodSource { get; } = Enum.GetValues(typeof(ContourApproximationModes))
+            .Cast<ContourApproximationModes>()
+            .ToList();
+    }
+
 }

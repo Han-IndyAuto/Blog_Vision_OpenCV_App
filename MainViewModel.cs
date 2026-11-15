@@ -165,6 +165,7 @@ namespace Vision_OpenCV_App
                 "Edge Detection",
                 "Morphology",
                 "Image Pyramid",
+                "Contour Detection",
 
             };
         }
@@ -254,6 +255,10 @@ namespace Vision_OpenCV_App
                     CurrentParameters = new ImagePyramidParams();
                     break;
 
+                case "Contour Detection":
+                    CurrentParameters = new ContourDetectionParams();
+                    break;
+
                 default:
                     CurrentParameters = null; // 설정이 필요 없는 경우
                     break;
@@ -297,6 +302,35 @@ namespace Vision_OpenCV_App
                     IsBusy = false; // 로딩 종료
                 }
             }
+        }
+
+        public async Task LoadImageDirectAsync(string filePath)
+        {
+            IsBusy = true;
+            AnalysisResult = "Loading Image...";
+            await _cvServices.LoadImageAsync(filePath);
+            string fileName = Path.GetFileName(filePath);
+            int width = _cvServices._srcImage.Width;
+            int height = _cvServices._srcImage.Height;
+            _originalImageInfo = $"Image Loaded Successfully. [{fileName} (W:{width}, H:{height})]";
+            _lastProcessingResult = "";
+            ShowOriginal = true;
+            UpdateDisplay();
+            AnalysisResult = _originalImageInfo;
+            IsBusy = false;
+        }
+
+        public async Task ApplyAlgorithmDirectAsync()
+        {
+            if (string.IsNullOrEmpty(SelectedAlgorithm)) return;
+            IsBusy = true;
+            AnalysisResult = "Processing...";
+            string result = await _cvServices.ProcessImageAsync(SelectedAlgorithm, CurrentParameters);
+            _lastProcessingResult = result;
+            AnalysisResult = result;
+            ShowOriginal = false;
+            UpdateDisplay();
+            IsBusy = false;
         }
 
         private async void ApplyAlgorithm(object obj)

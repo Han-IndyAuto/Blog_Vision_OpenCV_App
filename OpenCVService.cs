@@ -1123,6 +1123,88 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Contour Detection":
+                        if (parameters is ContourDetectionParams cParams)
+                        {
+                            using (Mat gray = new Mat())
+                            using (Mat binary = new Mat())
+                            {
+                                // 1. 그레이스케일 변환 (단일 채널 입력 확보)
+                                if (_srcImage.Channels() == 1)
+                                    _srcImage.CopyTo(gray);
+                                else
+                                    Cv2.CvtColor(_srcImage, gray, ColorConversionCodes.BGR2GRAY);
+
+                                // 2. 전처리 이진화 수행 (FindContours는 이진 영상을 입력으로 사용)
+                                ThresholdTypes thType = cParams.InvertBinary ? ThresholdTypes.BinaryInv : ThresholdTypes.Binary;
+                                Cv2.Threshold(gray, binary, cParams.ThresholdValue, 255, thType);
+
+                                // 3. 외곽선(Contours) 및 계층 구조(Hierarchy) 검출
+                                Cv2.FindContours(
+                                    binary,
+                                    out OpenCvSharp.Point[][] contours,
+                                    out HierarchyIndex[] hierarchy,
+                                    cParams.RetrievalMode,
+                                    cParams.ApproxMethod);
+
+                                // 4. 결과 시각화를 위해 원본이 흑백이면 컬러(BGR)로 변환
+                                if (_destImage.Channels() == 1)
+                                    Cv2.CvtColor(_destImage, _destImage, ColorConversionCodes.GRAY2BGR);
+
+                                int validCount = 0;
+
+                                // 5. 검출된 외곽선 순회 및 그리기
+                                for (int i = 0; i < contours.Length; i++)
+                                {
+                                    double area = Cv2.ContourArea(contours[i]);
+                                    if (area < cParams.MinArea) continue; // 최소 면적 미만 노이즈 제외
+
+                                    validCount++;
+
+                                    // 계층 구조 확인: 부모가 없으면(최외곽) 녹색, 내부 홀(자식)이면 하늘색(Cyan)으로 구분 표시
+                                    bool isInnerHole = (hierarchy != null && i < hierarchy.Length && hierarchy[i].Parent != -1);
+                                    Scalar contourColor = isInnerHole ? new Scalar(255, 255, 0) : new Scalar(0, 255, 0);
+
+                                    // 외곽선 그리기
+                                    Cv2.DrawContours(
+                                        _destImage,
+                                        contours,
+                                        i,
+                                        contourColor,
+                                        cParams.Thickness,
+                                        LineTypes.AntiAlias,
+                                        hierarchy,
+                                        0);
+
+                                    // 바운딩 박스 및 객체 번호 표시 옵션 (최외곽 객체 기준)
+                                    if (cParams.ShowBoundingBox && !isInnerHole)
+                                    {
+                                        OpenCvSharp.Rect boundRect = Cv2.BoundingRect(contours[i]);
+                                        int boxThickness = Math.Max(2, cParams.Thickness - 1);
+                                        double fontScale = Math.Max(0.5, _destImage.Width / 2000.0);
+                                        int fontThickness = Math.Max(1, (int)Math.Round(fontScale * 2));
+
+                                        Cv2.Rectangle(_destImage, boundRect, new Scalar(0, 0, 255), boxThickness, LineTypes.AntiAlias);
+
+                                        string label = $"#{validCount}";
+                                        int textY = Math.Max(boundRect.Y - 10, 25);
+                                        Cv2.PutText(
+                                            _destImage,
+                                            label,
+                                            new OpenCvSharp.Point(boundRect.X, textY),
+                                            HersheyFonts.HersheySimplex,
+                                            fontScale,
+                                            new Scalar(0, 255, 255),
+                                            fontThickness,
+                                            LineTypes.AntiAlias);
+                                    }
+                                }
+
+                                resultMessage += $": Contours={validCount}/{contours.Length} (Mode:{cParams.RetrievalMode}, Approx:{cParams.ApproxMethod})";
+                            }
+                        }
+                        break;
+
                 }
             });
 

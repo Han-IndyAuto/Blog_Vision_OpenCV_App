@@ -2,6 +2,23 @@
 ---
 
 
+## 📅 2026년 11월 15일 (First Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #34 적용. 
+- Image Segmentation (영상 분할) 첫 번째 단계로 Contour Detection (외곽선 검출 및 영역 분할) 구현. 
+- OpenCvSharp의 `Cv2.FindContours()`, `Cv2.DrawContours()`, `Cv2.ContourArea()`, `Cv2.BoundingRect()` 함수 사용.
+- RetrievalModes (External, List, CComp, Tree) 및 ContourApproximationModes (ApproxNone, ApproxSimple 등) 선택 기능 추가.
+- 전처리 이진화 임계값(Threshold), 반전(InvertBinary), 최소 면적 필터(MinArea), 바운딩 박스 및 객체 번호/면적 표시 기능 구현.
+
+---
+
+
 ## 📅 2026년 01월 21일 (First Commit)
 **작성자:** indy  
 **검토자:** indy
