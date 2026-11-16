@@ -1637,4 +1637,162 @@ namespace Vision_OpenCV_App
             .ToList();
     }
 
+    // 표준 허프 선 변환 (Standard Hough Line Transform) 파라미터 클래스 (#38)
+    public class HoughLineParams : AlgorithmParameters
+    {
+        private double _cannyThreshold1 = 50;
+        public double CannyThreshold1
+        {
+            get => _cannyThreshold1;
+            set
+            {
+                if (value < 5) value = 5;
+                if (value > 250) value = 250;
+                if (Math.Abs(_cannyThreshold1 - value) < 0.001) return;
+
+                _cannyThreshold1 = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private double _cannyThreshold2 = 150;
+        public double CannyThreshold2
+        {
+            get => _cannyThreshold2;
+            set
+            {
+                if (value < 10) value = 10;
+                if (value > 300) value = 300;
+                if (Math.Abs(_cannyThreshold2 - value) < 0.001) return;
+
+                _cannyThreshold2 = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 극좌표 거리 해상도 rho (픽셀 단위)
+        private double _rho = 1.0;
+        public double Rho
+        {
+            get => _rho;
+            set
+            {
+                if (value < 0.5) value = 0.5;
+                if (value > 5.0) value = 5.0;
+                if (Math.Abs(_rho - value) < 0.001) return;
+
+                _rho = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 극좌표 각도 해상도 theta (도 단위, 내부에서 라디안으로 변환)
+        private double _thetaDegrees = 1.0;
+        public double ThetaDegrees
+        {
+            get => _thetaDegrees;
+            set
+            {
+                if (value < 0.5) value = 0.5;
+                if (value > 5.0) value = 5.0;
+                if (Math.Abs(_thetaDegrees - value) < 0.001) return;
+
+                _thetaDegrees = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 누적 배열(Accumulator) 직선 판정 투표 임계값
+        private int _threshold = 160;
+        public int Threshold
+        {
+            get => _threshold;
+            set
+            {
+                if (value < 20) value = 20;
+                if (value > 400) value = 400;
+                if (_threshold == value) return;
+
+                _threshold = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 다중 스케일 허프 변환 거리/각도 제수 (0이면 기본 단일 스케일)
+        private double _srn = 0.0;
+        public double Srn
+        {
+            get => _srn;
+            set
+            {
+                if (value < 0.0) value = 0.0;
+                if (value > 5.0) value = 5.0;
+                if (Math.Abs(_srn - value) < 0.001) return;
+
+                _srn = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private double _stn = 0.0;
+        public double Stn
+        {
+            get => _stn;
+            set
+            {
+                if (value < 0.0) value = 0.0;
+                if (value > 5.0) value = 5.0;
+                if (Math.Abs(_stn - value) < 0.001) return;
+
+                _stn = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 검출 각도 하한/상한 (도 단위: 0° ~ 180°)
+        private double _minThetaDegrees = 0.0;
+        public double MinThetaDegrees
+        {
+            get => _minThetaDegrees;
+            set
+            {
+                if (value < 0.0) value = 0.0;
+                if (value > 180.0) value = 180.0;
+                if (Math.Abs(_minThetaDegrees - value) < 0.001) return;
+
+                _minThetaDegrees = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private double _maxThetaDegrees = 180.0;
+        public double MaxThetaDegrees
+        {
+            get => _maxThetaDegrees;
+            set
+            {
+                if (value < 0.0) value = 0.0;
+                if (value > 180.0) value = 180.0;
+                if (Math.Abs(_maxThetaDegrees - value) < 0.001) return;
+
+                _maxThetaDegrees = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 결과 배경으로 Canny 엣지 영상을 표시할지 여부
+        private bool _showCannyEdges = false;
+        public bool ShowCannyEdges
+        {
+            get => _showCannyEdges;
+            set
+            {
+                if (_showCannyEdges == value) return;
+
+                _showCannyEdges = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
 }

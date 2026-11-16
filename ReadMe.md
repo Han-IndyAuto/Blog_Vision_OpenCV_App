@@ -2,6 +2,22 @@
 ---
 
 
+## 📅 2026년 11월 16일 (First Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #38 적용. 
+- 허프 변환(Hough Transform) 시리즈 첫 번째 단계로 표준 허프 선 변환(Standard Hough Line Transform) 구현. 
+- OpenCvSharp의 `Cv2.HoughLines()` 함수를 활용해 Canny 엣지 픽셀을 극좌표 `(ρ, θ)` 누적 배열에 투표하여 직선을 검출하고 직교좌표 무한 직선으로 오버레이 렌더링.
+- `HoughLineParams`를 통해 Canny 임계값(`CannyThreshold1`, `CannyThreshold2`), 거리/각도 해상도(`Rho`, `ThetaDegrees`), 누적 투표 임계값(`Threshold`), 다중 스케일 제수(`Srn`, `Stn`), 각도 범위 필터(`MinThetaDegrees`, `MaxThetaDegrees`), Canny 배경 표시(`ShowCannyEdges`) 조절 기능 추가.
+
+---
+
+
 ## 📅 2026년 11월 15일 (Fourth Commit)
 **작성자:** indy  
 **검토자:** indy

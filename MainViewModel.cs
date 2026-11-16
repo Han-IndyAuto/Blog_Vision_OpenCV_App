@@ -169,6 +169,7 @@ namespace Vision_OpenCV_App
                 "Connected Components (Blob)",
                 "Watershed Segmentation",
                 "GrabCut & K-Means",
+                "Hough Line Transform",
 
             };
         }
@@ -272,6 +273,10 @@ namespace Vision_OpenCV_App
 
                 case "GrabCut & K-Means":
                     CurrentParameters = new GrabCutKMeansParams();
+                    break;
+
+                case "Hough Line Transform":
+                    CurrentParameters = new HoughLineParams();
                     break;
 
                 default:

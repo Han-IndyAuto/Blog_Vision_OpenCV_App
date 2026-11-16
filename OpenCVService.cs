@@ -1699,6 +1699,89 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Hough Line Transform":
+                        if (parameters is HoughLineParams hlParams)
+                        {
+                            using (Mat gray = new Mat())
+                            using (Mat blurred = new Mat())
+                            using (Mat edges = new Mat())
+                            {
+                                // 1. 그레이스케일 변환 및 가우시안 블러 후 Canny 엣지 추출
+                                if (_srcImage.Channels() == 1)
+                                    _srcImage.CopyTo(gray);
+                                else
+                                    Cv2.CvtColor(_srcImage, gray, ColorConversionCodes.BGR2GRAY);
+
+                                Cv2.GaussianBlur(gray, blurred, new OpenCvSharp.Size(3, 3), 0);
+                                Cv2.Canny(blurred, edges, hlParams.CannyThreshold1, hlParams.CannyThreshold2, 3);
+
+                                // 2. 극좌표 각도 해상도 및 최소/최대 각도 라디안 변환
+                                double thetaRad = hlParams.ThetaDegrees * Math.PI / 180.0;
+                                double minThetaRad = hlParams.MinThetaDegrees * Math.PI / 180.0;
+                                double maxThetaRad = hlParams.MaxThetaDegrees * Math.PI / 180.0;
+                                if (minThetaRad > maxThetaRad)
+                                {
+                                    double temp = minThetaRad;
+                                    minThetaRad = maxThetaRad;
+                                    maxThetaRad = temp;
+                                }
+
+                                // 3. 표준 허프 선 변환 (Cv2.HoughLines) 수행
+                                LineSegmentPolar[] rawLines = Cv2.HoughLines(
+                                    edges,
+                                    hlParams.Rho,
+                                    thetaRad,
+                                    hlParams.Threshold,
+                                    hlParams.Srn,
+                                    hlParams.Stn);
+
+                                // 지정된 각도 범위(MinTheta ~ MaxTheta) 내의 직선만 필터링
+                                LineSegmentPolar[] lines = rawLines
+                                    .Where(l => l.Theta >= minThetaRad && l.Theta <= maxThetaRad)
+                                    .ToArray();
+
+                                // 4. 결과 배경 선택 (원본 컬러 영상 또는 Canny 엣지 영상)
+                                _destImage = new Mat();
+                                if (hlParams.ShowCannyEdges)
+                                {
+                                    Cv2.CvtColor(edges, _destImage, ColorConversionCodes.GRAY2BGR);
+                                }
+                                else
+                                {
+                                    if (_srcImage.Channels() == 1)
+                                        Cv2.CvtColor(_srcImage, _destImage, ColorConversionCodes.GRAY2BGR);
+                                    else
+                                        _srcImage.CopyTo(_destImage);
+                                }
+
+                                // 5. 검출된 (rho, theta) 극좌표 직선을 직교좌표 무한 직선으로 변환해 그리기
+                                double diag = Math.Sqrt(_destImage.Cols * _destImage.Cols + _destImage.Rows * _destImage.Rows) + 100.0;
+                                int lineThickness = Math.Max(1, _destImage.Cols / 450);
+
+                                foreach (LineSegmentPolar line in lines)
+                                {
+                                    float rho = line.Rho;
+                                    float theta = line.Theta;
+                                    double a = Math.Cos(theta);
+                                    double b = Math.Sin(theta);
+                                    double x0 = a * rho;
+                                    double y0 = b * rho;
+
+                                    OpenCvSharp.Point pt1 = new OpenCvSharp.Point(
+                                        Math.Round(x0 + diag * (-b)),
+                                        Math.Round(y0 + diag * a));
+                                    OpenCvSharp.Point pt2 = new OpenCvSharp.Point(
+                                        Math.Round(x0 - diag * (-b)),
+                                        Math.Round(y0 - diag * a));
+
+                                    Cv2.Line(_destImage, pt1, pt2, new Scalar(0, 0, 255), lineThickness, LineTypes.AntiAlias);
+                                }
+
+                                resultMessage += $": HoughLines={lines.Length} (Thr={hlParams.Threshold}, Rho={hlParams.Rho:F1}, Theta={hlParams.ThetaDegrees:F1}°)";
+                            }
+                        }
+                        break;
+
                 }
             });
 
