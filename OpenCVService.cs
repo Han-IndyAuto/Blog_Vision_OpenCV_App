@@ -1782,6 +1782,65 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Probabilistic Hough Line":
+                        if (parameters is HoughLinesPParams hpParams)
+                        {
+                            using (Mat gray = new Mat())
+                            using (Mat blurred = new Mat())
+                            using (Mat edges = new Mat())
+                            {
+                                // 1. 그레이스케일 변환 및 가우시안 블러 후 Canny 엣지 추출
+                                if (_srcImage.Channels() == 1)
+                                    _srcImage.CopyTo(gray);
+                                else
+                                    Cv2.CvtColor(_srcImage, gray, ColorConversionCodes.BGR2GRAY);
+
+                                Cv2.GaussianBlur(gray, blurred, new OpenCvSharp.Size(3, 3), 0);
+                                Cv2.Canny(blurred, edges, hpParams.CannyThreshold1, hpParams.CannyThreshold2, 3);
+
+                                // 2. 확률적 허프 선 변환 (Cv2.HoughLinesP) 수행 -> 시작점(P1)·끝점(P2) 선분 추출
+                                double thetaRad = hpParams.ThetaDegrees * Math.PI / 180.0;
+                                LineSegmentPoint[] segments = Cv2.HoughLinesP(
+                                    edges,
+                                    hpParams.Rho,
+                                    thetaRad,
+                                    hpParams.Threshold,
+                                    hpParams.MinLineLength,
+                                    hpParams.MaxLineGap);
+
+                                // 3. 결과 배경 선택 (원본 컬러 영상 또는 Canny 엣지 영상)
+                                _destImage = new Mat();
+                                if (hpParams.ShowCannyEdges)
+                                {
+                                    Cv2.CvtColor(edges, _destImage, ColorConversionCodes.GRAY2BGR);
+                                }
+                                else
+                                {
+                                    if (_srcImage.Channels() == 1)
+                                        Cv2.CvtColor(_srcImage, _destImage, ColorConversionCodes.GRAY2BGR);
+                                    else
+                                        _srcImage.CopyTo(_destImage);
+                                }
+
+                                // 4. 검출된 유한 선분(P1 -> P2) 및 선택적 끝점 마커 그리기
+                                int lineThickness = Math.Max(2, _destImage.Cols / 400);
+                                int ptRadius = Math.Max(3, _destImage.Cols / 280);
+
+                                foreach (LineSegmentPoint seg in segments)
+                                {
+                                    Cv2.Line(_destImage, seg.P1, seg.P2, new Scalar(0, 255, 0), lineThickness, LineTypes.AntiAlias);
+                                    if (hpParams.DrawEndpoints)
+                                    {
+                                        Cv2.Circle(_destImage, seg.P1, ptRadius, new Scalar(0, 0, 255), -1, LineTypes.AntiAlias);
+                                        Cv2.Circle(_destImage, seg.P2, ptRadius, new Scalar(0, 0, 255), -1, LineTypes.AntiAlias);
+                                    }
+                                }
+
+                                resultMessage += $": HoughLinesP Segments={segments.Length} (MinLen={hpParams.MinLineLength:F0}, MaxGap={hpParams.MaxLineGap:F0}, Thr={hpParams.Threshold})";
+                            }
+                        }
+                        break;
+
                 }
             });
 

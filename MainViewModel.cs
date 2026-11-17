@@ -170,6 +170,7 @@ namespace Vision_OpenCV_App
                 "Watershed Segmentation",
                 "GrabCut & K-Means",
                 "Hough Line Transform",
+                "Probabilistic Hough Line",
 
             };
         }
@@ -277,6 +278,10 @@ namespace Vision_OpenCV_App
 
                 case "Hough Line Transform":
                     CurrentParameters = new HoughLineParams();
+                    break;
+
+                case "Probabilistic Hough Line":
+                    CurrentParameters = new HoughLinesPParams();
                     break;
 
                 default:

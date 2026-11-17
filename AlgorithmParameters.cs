@@ -1795,4 +1795,142 @@ namespace Vision_OpenCV_App
         }
     }
 
+    // 확률적 허프 선 변환 (Probabilistic Hough Line Transform) 파라미터 클래스 (#39)
+    public class HoughLinesPParams : AlgorithmParameters
+    {
+        private double _cannyThreshold1 = 50;
+        public double CannyThreshold1
+        {
+            get => _cannyThreshold1;
+            set
+            {
+                if (value < 5) value = 5;
+                if (value > 250) value = 250;
+                if (Math.Abs(_cannyThreshold1 - value) < 0.001) return;
+
+                _cannyThreshold1 = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private double _cannyThreshold2 = 150;
+        public double CannyThreshold2
+        {
+            get => _cannyThreshold2;
+            set
+            {
+                if (value < 10) value = 10;
+                if (value > 300) value = 300;
+                if (Math.Abs(_cannyThreshold2 - value) < 0.001) return;
+
+                _cannyThreshold2 = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private double _rho = 1.0;
+        public double Rho
+        {
+            get => _rho;
+            set
+            {
+                if (value < 0.5) value = 0.5;
+                if (value > 5.0) value = 5.0;
+                if (Math.Abs(_rho - value) < 0.001) return;
+
+                _rho = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private double _thetaDegrees = 1.0;
+        public double ThetaDegrees
+        {
+            get => _thetaDegrees;
+            set
+            {
+                if (value < 0.5) value = 0.5;
+                if (value > 5.0) value = 5.0;
+                if (Math.Abs(_thetaDegrees - value) < 0.001) return;
+
+                _thetaDegrees = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private int _threshold = 60;
+        public int Threshold
+        {
+            get => _threshold;
+            set
+            {
+                if (value < 10) value = 10;
+                if (value > 300) value = 300;
+                if (_threshold == value) return;
+
+                _threshold = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 선분으로 인정할 최소 길이 (px)
+        private double _minLineLength = 50.0;
+        public double MinLineLength
+        {
+            get => _minLineLength;
+            set
+            {
+                if (value < 5.0) value = 5.0;
+                if (value > 300.0) value = 300.0;
+                if (Math.Abs(_minLineLength - value) < 0.001) return;
+
+                _minLineLength = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 동일 선분으로 병합할 최대 끊김 간격 (px)
+        private double _maxLineGap = 10.0;
+        public double MaxLineGap
+        {
+            get => _maxLineGap;
+            set
+            {
+                if (value < 0.0) value = 0.0;
+                if (value > 150.0) value = 150.0;
+                if (Math.Abs(_maxLineGap - value) < 0.001) return;
+
+                _maxLineGap = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 검출된 선분의 시작점(P1)과 끝점(P2) 마커 표시 여부
+        private bool _drawEndpoints = true;
+        public bool DrawEndpoints
+        {
+            get => _drawEndpoints;
+            set
+            {
+                if (_drawEndpoints == value) return;
+
+                _drawEndpoints = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private bool _showCannyEdges = false;
+        public bool ShowCannyEdges
+        {
+            get => _showCannyEdges;
+            set
+            {
+                if (_showCannyEdges == value) return;
+
+                _showCannyEdges = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
 }

@@ -2,6 +2,22 @@
 ---
 
 
+## 📅 2026년 11월 17일 (First Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #39 적용. 
+- 허프 변환(Hough Transform) 시리즈 두 번째 단계로 확률적 허프 선 변환(Probabilistic Hough Line Transform) 구현. 
+- OpenCvSharp의 `Cv2.HoughLinesP()` 함수를 활용해 Canny 엣지 픽셀을 무작위 샘플링하고, 시작점(`P1`)과 끝점(`P2`) 좌표를 가진 유한 선분(`LineSegmentPoint`) 검출 구현.
+- `HoughLinesPParams`를 통해 최소 선분 길이(`MinLineLength`), 최대 끊김 허용 간격(`MaxLineGap`), 끝점 마커 표시(`DrawEndpoints`), Canny 배경 표시(`ShowCannyEdges`) 조절 기능 추가.
+
+---
+
+
 ## 📅 2026년 11월 16일 (First Commit)
 **작성자:** indy  
 **검토자:** indy
