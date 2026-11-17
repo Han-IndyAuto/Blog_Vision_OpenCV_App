@@ -1841,6 +1841,88 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Hough Circle Transform":
+                        if (parameters is HoughCircleParams hcParams)
+                        {
+                            using (Mat gray = new Mat())
+                            using (Mat blurred = new Mat())
+                            {
+                                // 1. 그레이스케일 변환 및 미디언 블러(5x5)로 반사 하이라이트/노이즈 억제
+                                if (_srcImage.Channels() == 1)
+                                    _srcImage.CopyTo(gray);
+                                else
+                                    Cv2.CvtColor(_srcImage, gray, ColorConversionCodes.BGR2GRAY);
+
+                                Cv2.MedianBlur(gray, blurred, 5);
+
+                                // 2. Hough Gradient / GradientAlt 모드 및 Param2 선택
+                                HoughModes mode = hcParams.Method == HoughCircleMethod.GradientAlt
+                                    ? HoughModes.GradientAlt
+                                    : HoughModes.Gradient;
+                                double param2Val = hcParams.Method == HoughCircleMethod.GradientAlt
+                                    ? hcParams.GradientAltPerfectness
+                                    : hcParams.Param2;
+
+                                int minR = hcParams.MinRadius;
+                                int maxR = hcParams.MaxRadius;
+                                if (maxR > 0 && minR > maxR)
+                                {
+                                    int tmp = minR;
+                                    minR = maxR;
+                                    maxR = tmp;
+                                }
+
+                                // 3. 허프 원 변환 (Cv2.HoughCircles) 수행
+                                CircleSegment[] circles = Cv2.HoughCircles(
+                                    blurred,
+                                    mode,
+                                    hcParams.Dp,
+                                    hcParams.MinDist,
+                                    hcParams.Param1,
+                                    param2Val,
+                                    minR,
+                                    maxR);
+
+                                // 4. 결과 컬러 영상에 검출된 원 외곽선, 중심점, 반지름 텍스트 렌더링
+                                _destImage = new Mat();
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, _destImage, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(_destImage);
+
+                                int circleThickness = Math.Max(2, _destImage.Cols / 350);
+                                int centerRadius = Math.Max(2, _destImage.Cols / 220);
+
+                                for (int i = 0; i < circles.Length; i++)
+                                {
+                                    CircleSegment c = circles[i];
+                                    OpenCvSharp.Point center = new OpenCvSharp.Point(Math.Round(c.Center.X), Math.Round(c.Center.Y));
+                                    int radius = (int)Math.Round(c.Radius);
+
+                                    // 원 테두리 (초록색)
+                                    Cv2.Circle(_destImage, center, radius, new Scalar(0, 255, 0), circleThickness, LineTypes.AntiAlias);
+
+                                    if (hcParams.ShowCenterAndRadius)
+                                    {
+                                        // 중심점 (빨간색) 및 반지름 텍스트
+                                        Cv2.Circle(_destImage, center, centerRadius, new Scalar(0, 0, 255), -1, LineTypes.AntiAlias);
+                                        Cv2.PutText(
+                                            _destImage,
+                                            $"r:{radius}",
+                                            new OpenCvSharp.Point(center.X - 14, center.Y - 6),
+                                            HersheyFonts.HersheySimplex,
+                                            0.4,
+                                            new Scalar(255, 0, 0),
+                                            1,
+                                            LineTypes.AntiAlias);
+                                    }
+                                }
+
+                                resultMessage += $": HoughCircles={circles.Length} (Mode={hcParams.Method}, Dp={hcParams.Dp:F1}, MinDist={hcParams.MinDist:F0}, R:{minR}~{maxR})";
+                            }
+                        }
+                        break;
+
                 }
             });
 

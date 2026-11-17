@@ -2,6 +2,22 @@
 ---
 
 
+## 📅 2026년 11월 17일 (Second Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #40 적용. 
+- 허프 변환(Hough Transform) 시리즈 세 번째 단계로 허프 원 변환(Hough Circle Transform) 구현. 
+- OpenCvSharp의 `Cv2.HoughCircles()` 함수를 활용해 `HoughModes.Gradient` 및 `HoughModes.GradientAlt` 2단계 원 검출과 중심점·반지름 텍스트 오버레이 구현.
+- `HoughCircleParams`를 통해 누적기 해상도 반비례율(`Dp`), 최소 중심 거리(`MinDist`), Canny 상한(`Param1`), 중심 임계값/원형도(`Param2`, `GradientAltPerfectness`), 반지름 범위(`MinRadius`, `MaxRadius`) 조절 기능 추가.
+
+---
+
+
 ## 📅 2026년 11월 17일 (First Commit)
 **작성자:** indy  
 **검토자:** indy

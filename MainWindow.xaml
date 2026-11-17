@@ -1342,6 +1342,123 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 허프 원 변환 템플릿 (#40) -->
+        <DataTemplate DataType="{x:Type local:HoughCircleParams}">
+            <StackPanel>
+                <TextBlock Text="Hough Circle Transform Settings" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Hough Mode (원 검출 알고리즘)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding MethodSource}"
+                          SelectedItem="{Binding Method}"
+                          Margin="0,2,0,0" Height="25"/>
+
+                <Separator Margin="0,10,0,6"/>
+
+                <TextBlock Text="dp (누적기 해상도 반비례율)" Margin="0,4,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="1.0" Maximum="3.0" Value="{Binding Dp}"
+                            VerticalAlignment="Center" TickFrequency="0.1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding Dp, StringFormat=F1}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="MinDist (원 중심 간 최소 거리, px)" Margin="0,6,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="5" Maximum="200" Value="{Binding MinDist}"
+                            VerticalAlignment="Center" TickFrequency="5" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding MinDist, StringFormat=F0}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Param1 (Canny 상한 임계값)" Margin="0,6,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="20" Maximum="300" Value="{Binding Param1}"
+                            VerticalAlignment="Center" TickFrequency="5" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding Param1, StringFormat=F0}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <!-- Gradient 모드용 Param2 -->
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Method}" Value="Gradient">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="Param2 (중심 누적 투표 임계값)" Margin="0,6,0,0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="50"/>
+                        </Grid.ColumnDefinitions>
+                        <Slider Grid.Column="0" Minimum="5" Maximum="150" Value="{Binding Param2}"
+                                VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                        <TextBox Grid.Column="1" Text="{Binding Param2, StringFormat=F0}" Margin="5,0,0,0" TextAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+
+                <!-- GradientAlt 모드용 Perfectness -->
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Method}" Value="GradientAlt">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="Param2 (원형 완성도 Perfectness: 0.50~0.99)" Margin="0,6,0,0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="50"/>
+                        </Grid.ColumnDefinitions>
+                        <Slider Grid.Column="0" Minimum="0.50" Maximum="0.99" Value="{Binding GradientAltPerfectness}"
+                                VerticalAlignment="Center" TickFrequency="0.01" IsSnapToTickEnabled="True"/>
+                        <TextBox Grid.Column="1" Text="{Binding GradientAltPerfectness, StringFormat=F2}" Margin="5,0,0,0" TextAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+
+                <TextBlock Text="MinRadius / MaxRadius (반지름 범위, 0=제한없음)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="45"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="45"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0" Maximum="200" Value="{Binding MinRadius}"
+                            VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding MinRadius}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="0" Maximum="300" Value="{Binding MaxRadius}"
+                            VerticalAlignment="Center" TickFrequency="5" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding MaxRadius}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <CheckBox Content="Show Center Point &amp; Radius Text"
+                          IsChecked="{Binding ShowCenterAndRadius}" Margin="0,10,0,0"/>
+
+                <TextBlock Text="* Hough Gradient 2단계 기법으로 3차원(a, b, r) 원 파라미터 공간을 효율적으로 탐색합니다."
+                           Foreground="Gray" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

@@ -1933,4 +1933,156 @@ namespace Vision_OpenCV_App
         }
     }
 
+    // 허프 원 변환 알고리즘 모드 선택 열거형 (#40)
+    public enum HoughCircleMethod
+    {
+        Gradient,       // 표준 Hough Gradient (2단계 중심 투표 + 반지름 히스토그램)
+        GradientAlt     // 개선된 Hough Gradient Alt (Scharr 미분 + 원형도 기반, 더 높은 정확도)
+    }
+
+    // 허프 원 변환 (Hough Circle Transform) 파라미터 클래스 (#40)
+    public class HoughCircleParams : AlgorithmParameters
+    {
+        private HoughCircleMethod _method = HoughCircleMethod.Gradient;
+        public HoughCircleMethod Method
+        {
+            get => _method;
+            set
+            {
+                if (_method == value) return;
+
+                _method = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 누적기 해상도 반비례율 dp (1.0 = 원본 해상도, 2.0 = 절반 해상도)
+        private double _dp = 1.2;
+        public double Dp
+        {
+            get => _dp;
+            set
+            {
+                if (value < 1.0) value = 1.0;
+                if (value > 3.0) value = 3.0;
+                if (Math.Abs(_dp - value) < 0.001) return;
+
+                _dp = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 검출된 원 중심 간 최소 거리 (px)
+        private double _minDist = 30.0;
+        public double MinDist
+        {
+            get => _minDist;
+            set
+            {
+                if (value < 5.0) value = 5.0;
+                if (value > 200.0) value = 200.0;
+                if (Math.Abs(_minDist - value) < 0.001) return;
+
+                _minDist = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 내부 Canny 엣지 검출기의 상한 임계값 (하한은 자동 param1/2)
+        private double _param1 = 100.0;
+        public double Param1
+        {
+            get => _param1;
+            set
+            {
+                if (value < 20.0) value = 20.0;
+                if (value > 300.0) value = 300.0;
+                if (Math.Abs(_param1 - value) < 0.001) return;
+
+                _param1 = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // [Gradient 모드] 원 중심 누적 투표 임계값 (작을수록 많은 원 검출)
+        private double _param2 = 30.0;
+        public double Param2
+        {
+            get => _param2;
+            set
+            {
+                if (value < 5.0) value = 5.0;
+                if (value > 150.0) value = 150.0;
+                if (Math.Abs(_param2 - value) < 0.001) return;
+
+                _param2 = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // [GradientAlt 모드] 원형 완성도 임계값 (0.50 ~ 0.99, 1.0에 가까울수록 완벽한 원만 검출)
+        private double _gradientAltPerfectness = 0.85;
+        public double GradientAltPerfectness
+        {
+            get => _gradientAltPerfectness;
+            set
+            {
+                if (value < 0.50) value = 0.50;
+                if (value > 0.99) value = 0.99;
+                if (Math.Abs(_gradientAltPerfectness - value) < 0.001) return;
+
+                _gradientAltPerfectness = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 검출할 원의 최소/최대 반지름 (0이면 제한 없음)
+        private int _minRadius = 10;
+        public int MinRadius
+        {
+            get => _minRadius;
+            set
+            {
+                if (value < 0) value = 0;
+                if (value > 200) value = 200;
+                if (_minRadius == value) return;
+
+                _minRadius = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private int _maxRadius = 60;
+        public int MaxRadius
+        {
+            get => _maxRadius;
+            set
+            {
+                if (value < 0) value = 0;
+                if (value > 300) value = 300;
+                if (_maxRadius == value) return;
+
+                _maxRadius = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private bool _showCenterAndRadius = true;
+        public bool ShowCenterAndRadius
+        {
+            get => _showCenterAndRadius;
+            set
+            {
+                if (_showCenterAndRadius == value) return;
+
+                _showCenterAndRadius = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public List<HoughCircleMethod> MethodSource { get; } = Enum.GetValues(typeof(HoughCircleMethod))
+            .Cast<HoughCircleMethod>()
+            .ToList();
+    }
+
 }

@@ -171,6 +171,7 @@ namespace Vision_OpenCV_App
                 "GrabCut & K-Means",
                 "Hough Line Transform",
                 "Probabilistic Hough Line",
+                "Hough Circle Transform",
 
             };
         }
@@ -282,6 +283,10 @@ namespace Vision_OpenCV_App
 
                 case "Probabilistic Hough Line":
                     CurrentParameters = new HoughLinesPParams();
+                    break;
+
+                case "Hough Circle Transform":
+                    CurrentParameters = new HoughCircleParams();
                     break;
 
                 default:
