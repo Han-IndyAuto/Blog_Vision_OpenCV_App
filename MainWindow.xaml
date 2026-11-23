@@ -1459,6 +1459,47 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 거리 변환 심화 템플릿 (#41) -->
+        <DataTemplate DataType="{x:Type local:DistanceTransformParams}">
+            <StackPanel>
+                <TextBlock Text="Distance Transform (Deep-Dive)" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Output Mode (시각화 및 분할 모드)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding OutputModeSource}" SelectedItem="{Binding OutputMode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Distance Metric (거리 측정 공식)" Margin="0,8,0,0"/>
+                <ComboBox ItemsSource="{Binding MetricSource}" SelectedItem="{Binding Metric}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Mask Size (거리 근사 마스크)" Margin="0,8,0,0"/>
+                <ComboBox ItemsSource="{Binding MaskSizeSource}" SelectedItem="{Binding MaskSize}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Binary Threshold (전경 이진화)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="10" Maximum="240" Value="{Binding BinaryThreshold}" VerticalAlignment="Center" TickFrequency="5" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding BinaryThreshold}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Iso-Distance Contour Step (등고선 간격, 0=연속)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0" Maximum="40" Value="{Binding ContourStep}" VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding ContourStep}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <CheckBox Content="Invert Binary (흰 배경 위 어두운 객체)" IsChecked="{Binding InvertBinary}" Margin="0,10,0,0"/>
+
+                <TextBlock Text="* L1(다이아몬드), L2(원형), C(정사각형) 등고선 차이와 보로노이 다이어그램/골격화를 비교합니다."
+                           Foreground="Gray" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

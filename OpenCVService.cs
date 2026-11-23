@@ -1923,6 +1923,155 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Distance Transform (Deep-Dive)":
+                        if (parameters is DistanceTransformParams dtParams)
+                        {
+                            using (Mat gray = new Mat())
+                            using (Mat bin = new Mat())
+                            using (Mat dist = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    _srcImage.CopyTo(gray);
+                                else
+                                    Cv2.CvtColor(_srcImage, gray, ColorConversionCodes.BGR2GRAY);
+
+                                ThresholdTypes tType = dtParams.InvertBinary ? ThresholdTypes.BinaryInv : ThresholdTypes.Binary;
+                                Cv2.Threshold(gray, bin, dtParams.BinaryThreshold, 255, tType);
+
+                                DistanceTypes distType = dtParams.Metric switch
+                                {
+                                    DistanceMetricType.L1_Manhattan => DistanceTypes.L1,
+                                    DistanceMetricType.C_Chebyshev => DistanceTypes.C,
+                                    _ => DistanceTypes.L2
+                                };
+
+                                // OpenCV 규격: L1 및 C 메트릭은 Mask3만 지원하며, Precise는 L2에서만 지원됨
+                                DistanceTransformMasks maskType = dtParams.MaskSize switch
+                                {
+                                    DistanceMaskOption.Mask3 => DistanceTransformMasks.Mask3,
+                                    DistanceMaskOption.Precise => distType == DistanceTypes.L2 ? DistanceTransformMasks.Precise : DistanceTransformMasks.Mask3,
+                                    _ => distType == DistanceTypes.L2 ? DistanceTransformMasks.Mask5 : DistanceTransformMasks.Mask3
+                                };
+
+                                if (dtParams.OutputMode == DistanceOutputMode.VoronoiLabels)
+                                {
+                                    // 보로노이 다이어그램: 전경 객체(0)로부터 배경(255)까지의 최근접 객체 라벨(labels) 분할
+                                    using (Mat invBin = new Mat())
+                                    using (Mat labels = new Mat())
+                                    {
+                                        Cv2.BitwiseNot(bin, invBin);
+                                        Cv2.DistanceTransformWithLabels(invBin, dist, labels, distType, maskType, DistanceTransformLabelTypes.CComp);
+
+                                        Cv2.MinMaxLoc(labels, out _, out double maxLabel);
+                                        int labelCount = Math.Max(1, (int)maxLabel);
+                                        Vec3b[] palette = new Vec3b[labelCount + 1];
+                                        Random rng = new Random(42);
+                                        palette[0] = new Vec3b(20, 20, 20);
+                                        for (int i = 1; i <= labelCount; i++)
+                                            palette[i] = new Vec3b((byte)rng.Next(60, 240), (byte)rng.Next(60, 240), (byte)rng.Next(60, 240));
+
+                                        _destImage = new Mat(bin.Size(), MatType.CV_8UC3);
+                                        var lblIdx = labels.GetGenericIndexer<int>();
+                                        var binIdx = bin.GetGenericIndexer<byte>();
+                                        var dstIdx = _destImage.GetGenericIndexer<Vec3b>();
+
+                                        for (int y = 0; y < bin.Rows; y++)
+                                        {
+                                            for (int x = 0; x < bin.Cols; x++)
+                                            {
+                                                if (binIdx[y, x] > 0)
+                                                    dstIdx[y, x] = new Vec3b(255, 255, 255); // 원래 전경 객체는 흰색으로 강조
+                                                else
+                                                {
+                                                    int lbl = Math.Clamp(lblIdx[y, x], 0, labelCount);
+                                                    dstIdx[y, x] = palette[lbl];
+                                                }
+                                            }
+                                        }
+                                        resultMessage += $": Voronoi Diagram (Labels={labelCount}, Metric={dtParams.Metric})";
+                                    }
+                                }
+                                else if (dtParams.OutputMode == DistanceOutputMode.MedialSkeleton)
+                                {
+                                    // 거리 변환 능선(Ridge / Local Maxima) 기반 중심 골격화(Medial Axis)
+                                    Cv2.DistanceTransform(bin, dist, distType, maskType);
+                                    using (Mat dilated = new Mat())
+                                    using (Mat kernel = Cv2.GetStructuringElement(MorphShapes.Rect, new OpenCvSharp.Size(3, 3)))
+                                    {
+                                        Cv2.Dilate(dist, dilated, kernel);
+                                        _destImage = new Mat(bin.Size(), MatType.CV_8UC3, Scalar.All(0));
+                                        var distIdx = dist.GetGenericIndexer<float>();
+                                        var dilIdx = dilated.GetGenericIndexer<float>();
+                                        var binIdx = bin.GetGenericIndexer<byte>();
+                                        var dstIdx = _destImage.GetGenericIndexer<Vec3b>();
+
+                                        int skelCount = 0;
+                                        for (int y = 0; y < bin.Rows; y++)
+                                        {
+                                            for (int x = 0; x < bin.Cols; x++)
+                                            {
+                                                if (binIdx[y, x] > 0)
+                                                {
+                                                    float d = distIdx[y, x];
+                                                    if (d > 1.5f && d >= dilIdx[y, x] - 0.15f)
+                                                    {
+                                                        dstIdx[y, x] = new Vec3b(0, 255, 255); // 노란색 중심 골격선
+                                                        skelCount++;
+                                                    }
+                                                    else
+                                                    {
+                                                        dstIdx[y, x] = new Vec3b(65, 65, 65); // 반투명 객체 실루엣
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        resultMessage += $": Medial Skeleton Pixels={skelCount} (Metric={dtParams.Metric})";
+                                    }
+                                }
+                                else
+                                {
+                                    // L1 / L2 / C 거리 맵 시각화 (등고선 강조 옵션 포함)
+                                    Cv2.DistanceTransform(bin, dist, distType, maskType);
+                                    Cv2.MinMaxLoc(dist, out _, out double maxDist);
+
+                                    using (Mat dist8u = new Mat(dist.Size(), MatType.CV_8UC1))
+                                    {
+                                        var distIdx = dist.GetGenericIndexer<float>();
+                                        var d8Idx = dist8u.GetGenericIndexer<byte>();
+                                        double scale = maxDist > 0 ? 255.0 / maxDist : 1.0;
+
+                                        for (int y = 0; y < dist.Rows; y++)
+                                        {
+                                            for (int x = 0; x < dist.Cols; x++)
+                                            {
+                                                float d = distIdx[y, x];
+                                                if (d <= 0)
+                                                {
+                                                    d8Idx[y, x] = 0;
+                                                }
+                                                else if (dtParams.ContourStep > 0)
+                                                {
+                                                    // 등고선 계단화 + 경계 어둡게 처리하여 L1/L2/C 형태 차이 극대화
+                                                    int band = (int)(d / dtParams.ContourStep);
+                                                    bool isEdge = (d % dtParams.ContourStep) < 1.2f;
+                                                    d8Idx[y, x] = isEdge ? (byte)20 : (byte)Math.Clamp(band * dtParams.ContourStep * scale + 35, 30, 255);
+                                                }
+                                                else
+                                                {
+                                                    d8Idx[y, x] = (byte)Math.Clamp(d * scale, 0, 255);
+                                                }
+                                            }
+                                        }
+
+                                        _destImage = new Mat();
+                                        Cv2.ApplyColorMap(dist8u, _destImage, ColormapTypes.Jet);
+                                    }
+                                    resultMessage += $": DistanceMap (Metric={dtParams.Metric}, Mask={maskType}, MaxDist={maxDist:F1}px)";
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

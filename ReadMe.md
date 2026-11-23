@@ -2,6 +2,22 @@
 ---
 
 
+## 📅 2026년 11월 23일 (First Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #41 적용. 
+- 연속 영역 변환 및 분할 심화 시리즈 첫 번째 단계로 거리 변환 심화(Distance Transform Deep-Dive) 구현. 
+- `Cv2.DistanceTransform()`을 이용해 L1(맨해튼), L2(유클리드), C(체비쇼프) 거리 메트릭 및 마스크 크기(`Mask3`, `Mask5`, `Precise`)에 따른 등고선 형태 비교 구현.
+- `Cv2.DistanceTransformWithLabels()` 기반 보로노이 다이어그램(Voronoi Diagram) 영역 분할 및 거리 능선 기반 중심 골격화(Medial Skeleton) 모드 추가.
+
+---
+
+
 ## 📅 2026년 11월 17일 (Second Commit)
 **작성자:** indy  
 **검토자:** indy

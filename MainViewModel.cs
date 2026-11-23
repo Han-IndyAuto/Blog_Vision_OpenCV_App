@@ -172,6 +172,7 @@ namespace Vision_OpenCV_App
                 "Hough Line Transform",
                 "Probabilistic Hough Line",
                 "Hough Circle Transform",
+                "Distance Transform (Deep-Dive)",
 
             };
         }
@@ -287,6 +288,10 @@ namespace Vision_OpenCV_App
 
                 case "Hough Circle Transform":
                     CurrentParameters = new HoughCircleParams();
+                    break;
+
+                case "Distance Transform (Deep-Dive)":
+                    CurrentParameters = new DistanceTransformParams();
                     break;
 
                 default:

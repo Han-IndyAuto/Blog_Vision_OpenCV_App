@@ -2085,4 +2085,77 @@ namespace Vision_OpenCV_App
             .ToList();
     }
 
+    // 거리 변환 심화: 거리 메트릭 / 마스크 크기 / 출력 모드 열거형 (#41)
+    public enum DistanceMetricType
+    {
+        L1_Manhattan,   // 맨해튼 거리 |x1-x2| + |y1-y2| (다이아몬드형 등고선)
+        L2_Euclidean,   // 유클리드 거리 sqrt((x1-x2)^2 + (y1-y2)^2) (원형 등고선)
+        C_Chebyshev     // 체비쇼프 거리 max(|x1-x2|, |y1-y2|) (정사각형 등고선)
+    }
+
+    public enum DistanceMaskOption
+    {
+        Mask3,
+        Mask5,
+        Precise
+    }
+
+    public enum DistanceOutputMode
+    {
+        DistanceMapJet, // 거리 맵 히트맵(Jet) + 등고선 비교
+        VoronoiLabels,  // DistanceTransformWithLabels 기반 보로노이 다이어그램 분할
+        MedialSkeleton  // 거리 변환 능선(Ridge) 기반 중심 골격화(Skeleton)
+    }
+
+    // 거리 변환 심화 (Distance Transform Deep-Dive) 파라미터 클래스 (#41)
+    public class DistanceTransformParams : AlgorithmParameters
+    {
+        private DistanceMetricType _metric = DistanceMetricType.L2_Euclidean;
+        public DistanceMetricType Metric
+        {
+            get => _metric;
+            set { if (_metric == value) return; _metric = value; OnPropertyChanged(); }
+        }
+
+        private DistanceMaskOption _maskSize = DistanceMaskOption.Mask5;
+        public DistanceMaskOption MaskSize
+        {
+            get => _maskSize;
+            set { if (_maskSize == value) return; _maskSize = value; OnPropertyChanged(); }
+        }
+
+        private DistanceOutputMode _outputMode = DistanceOutputMode.DistanceMapJet;
+        public DistanceOutputMode OutputMode
+        {
+            get => _outputMode;
+            set { if (_outputMode == value) return; _outputMode = value; OnPropertyChanged(); }
+        }
+
+        private int _binaryThreshold = 50;
+        public int BinaryThreshold
+        {
+            get => _binaryThreshold;
+            set { _binaryThreshold = Math.Clamp(value, 10, 240); OnPropertyChanged(); }
+        }
+
+        private bool _invertBinary = false;
+        public bool InvertBinary
+        {
+            get => _invertBinary;
+            set { if (_invertBinary == value) return; _invertBinary = value; OnPropertyChanged(); }
+        }
+
+        // 거리 등고선 강조 간격 (0이면 연속 히트맵, >0이면 L1/L2/C 등고선 계단 표시)
+        private int _contourStep = 14;
+        public int ContourStep
+        {
+            get => _contourStep;
+            set { _contourStep = Math.Clamp(value, 0, 40); OnPropertyChanged(); }
+        }
+
+        public List<DistanceMetricType> MetricSource { get; } = Enum.GetValues(typeof(DistanceMetricType)).Cast<DistanceMetricType>().ToList();
+        public List<DistanceMaskOption> MaskSizeSource { get; } = Enum.GetValues(typeof(DistanceMaskOption)).Cast<DistanceMaskOption>().ToList();
+        public List<DistanceOutputMode> OutputModeSource { get; } = Enum.GetValues(typeof(DistanceOutputMode)).Cast<DistanceOutputMode>().ToList();
+    }
+
 }
