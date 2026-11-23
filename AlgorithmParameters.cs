@@ -2158,4 +2158,85 @@ namespace Vision_OpenCV_App
         public List<DistanceOutputMode> OutputModeSource { get; } = Enum.GetValues(typeof(DistanceOutputMode)).Cast<DistanceOutputMode>().ToList();
     }
 
+    // 연결 요소 레이블링 심화: 고속 CCL 알고리즘 선택 열거형 (#42)
+    public enum CclAlgorithmOption
+    {
+        Default,
+        BBDT_Grana,         // 블록 기반 결정 트리 (Grana et al.)
+        Spaghetti_Bolelli,  // 최신 DAG 기반 초고속 알고리즘 (Bolelli et al.)
+        SAUF_Wu             // Scan Array-based Union-Find (Wu et al.)
+    }
+
+    // 연결 요소 레이블링 심화 (CCL Algorithms & Shape Descriptors) 파라미터 클래스 (#42)
+    public class ConnectedComponentsDeepParams : AlgorithmParameters
+    {
+        private CclAlgorithmOption _algorithm = CclAlgorithmOption.Spaghetti_Bolelli;
+        public CclAlgorithmOption Algorithm
+        {
+            get => _algorithm;
+            set { if (_algorithm == value) return; _algorithm = value; OnPropertyChanged(); }
+        }
+
+        private PixelConnectivity _connectivity = PixelConnectivity.Connectivity8;
+        public PixelConnectivity Connectivity
+        {
+            get => _connectivity;
+            set { if (_connectivity == value) return; _connectivity = value; OnPropertyChanged(); }
+        }
+
+        private int _thresholdValue = 128;
+        public int ThresholdValue
+        {
+            get => _thresholdValue;
+            set { _thresholdValue = Math.Clamp(value, 1, 254); OnPropertyChanged(); }
+        }
+
+        private bool _invertBinary = true;
+        public bool InvertBinary
+        {
+            get => _invertBinary;
+            set { if (_invertBinary == value) return; _invertBinary = value; OnPropertyChanged(); }
+        }
+
+        private int _minArea = 100;
+        public int MinArea
+        {
+            get => _minArea;
+            set { _minArea = Math.Clamp(value, 0, 10000); OnPropertyChanged(); }
+        }
+
+        // 면적 충실도 (Extent = Area / (W * H)) 필터 하한
+        private double _minExtent = 0.0;
+        public double MinExtent
+        {
+            get => _minExtent;
+            set { _minExtent = Math.Round(Math.Clamp(value, 0.0, 1.0), 2); OnPropertyChanged(); }
+        }
+
+        // 종횡비 (Aspect Ratio = W / H) 필터 하한 / 상한
+        private double _minAspectRatio = 0.0;
+        public double MinAspectRatio
+        {
+            get => _minAspectRatio;
+            set { _minAspectRatio = Math.Round(Math.Clamp(value, 0.0, 5.0), 2); OnPropertyChanged(); }
+        }
+
+        private double _maxAspectRatio = 5.0;
+        public double MaxAspectRatio
+        {
+            get => _maxAspectRatio;
+            set { _maxAspectRatio = Math.Round(Math.Clamp(value, 0.1, 10.0), 2); OnPropertyChanged(); }
+        }
+
+        private bool _showDescriptors = true;
+        public bool ShowDescriptors
+        {
+            get => _showDescriptors;
+            set { if (_showDescriptors == value) return; _showDescriptors = value; OnPropertyChanged(); }
+        }
+
+        public List<CclAlgorithmOption> AlgorithmSource { get; } = Enum.GetValues(typeof(CclAlgorithmOption)).Cast<CclAlgorithmOption>().ToList();
+        public List<PixelConnectivity> ConnectivitySource { get; } = Enum.GetValues(typeof(PixelConnectivity)).Cast<PixelConnectivity>().ToList();
+    }
+
 }

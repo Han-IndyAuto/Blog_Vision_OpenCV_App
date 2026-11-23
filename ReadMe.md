@@ -2,6 +2,22 @@
 ---
 
 
+## 📅 2026년 11월 23일 (Second Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #42 적용.
+- 연속 영역 변환 및 분할 심화 시리즈 두 번째 단계로 연결 요소 레이블링 심화(CCL Algorithms & Shape Descriptors) 구현.
+- `Cv2.ConnectedComponentsWithStatsWithAlgorithm()`을 통해 BBDT(Grana), Spaghetti(Bolelli), SAUF(Wu) 고속 CCL 알고리즘 선택 및 실행 시간 측정 기능 추가.
+- 단순 면적 필터링을 넘어 종횡비(Aspect Ratio), 면적 충실도(Extent), 원형도(Circularity) 형상 특징량 기반 블롭 선별 및 오버레이 시각화 구현.
+
+---
+
+
 ## 📅 2026년 11월 23일 (First Commit)
 **작성자:** indy  
 **검토자:** indy

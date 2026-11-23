@@ -2072,6 +2072,146 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Connected Components (Deep-Dive)":
+                        if (parameters is ConnectedComponentsDeepParams cclParams)
+                        {
+                            using (Mat gray = new Mat())
+                            using (Mat bin = new Mat())
+                            using (Mat labels = new Mat())
+                            using (Mat stats = new Mat())
+                            using (Mat centroids = new Mat())
+                            {
+                                if (_srcImage.Channels() == 3)
+                                    Cv2.CvtColor(_srcImage, gray, ColorConversionCodes.BGR2GRAY);
+                                else
+                                    _srcImage.CopyTo(gray);
+
+                                ThresholdTypes thType = cclParams.InvertBinary ? ThresholdTypes.BinaryInv : ThresholdTypes.Binary;
+                                Cv2.Threshold(gray, bin, cclParams.ThresholdValue, 255, thType);
+
+                                PixelConnectivity conn = cclParams.Connectivity;
+                                ConnectedComponentsAlgorithmsTypes algoType = cclParams.Algorithm switch
+                                {
+                                    CclAlgorithmOption.BBDT_Grana => ConnectedComponentsAlgorithmsTypes.GRANA,
+                                    CclAlgorithmOption.Spaghetti_Bolelli => ConnectedComponentsAlgorithmsTypes.BOLELLI,
+                                    CclAlgorithmOption.SAUF_Wu => ConnectedComponentsAlgorithmsTypes.WU,
+                                    _ => ConnectedComponentsAlgorithmsTypes.Default
+                                };
+
+                                var sw = System.Diagnostics.Stopwatch.StartNew();
+                                int numLabels = Cv2.ConnectedComponentsWithStatsWithAlgorithm(bin, labels, stats, centroids, conn, MatType.CV_32S, algoType);
+                                sw.Stop();
+
+                                _destImage = new Mat();
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, _destImage, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(_destImage);
+
+                                // 배경을 약간 어둡게 눌러 선별된 블롭을 강조
+                                Cv2.ConvertScaleAbs(_destImage, _destImage, 0.45, 0);
+
+                                Vec3b[] palette =
+                                {
+                                    new Vec3b(60, 220, 60),
+                                    new Vec3b(255, 170, 40),
+                                    new Vec3b(60, 210, 255),
+                                    new Vec3b(220, 90, 255),
+                                    new Vec3b(90, 120, 255),
+                                    new Vec3b(180, 255, 80)
+                                };
+
+                                var labelIdx = labels.GetGenericIndexer<int>();
+                                var dstIdx = _destImage.GetGenericIndexer<Vec3b>();
+
+                                bool[] passed = new bool[numLabels];
+                                double[] arArr = new double[numLabels];
+                                double[] extArr = new double[numLabels];
+                                double[] circArr = new double[numLabels];
+
+                                int totalCandidates = 0;
+                                int passedCount = 0;
+
+                                for (int i = 1; i < numLabels; i++)
+                                {
+                                    int area = stats.At<int>(i, (int)ConnectedComponentsTypes.Area);
+                                    if (area < cclParams.MinArea) continue;
+                                    totalCandidates++;
+
+                                    int x = stats.At<int>(i, (int)ConnectedComponentsTypes.Left);
+                                    int y = stats.At<int>(i, (int)ConnectedComponentsTypes.Top);
+                                    int w = stats.At<int>(i, (int)ConnectedComponentsTypes.Width);
+                                    int h = stats.At<int>(i, (int)ConnectedComponentsTypes.Height);
+
+                                    double aspectRatio = (double)w / Math.Max(1, h);
+                                    double extent = (double)area / Math.Max(1, w * h);
+
+                                    // 개별 라벨 영역의 외곽선 둘레로 원형도(Circularity = 4πA/P²) 계산
+                                    double circularity = 0.0;
+                                    using (Mat singleMask = new Mat())
+                                    {
+                                        Cv2.Compare(labels, new Scalar(i), singleMask, CmpType.EQ);
+                                        Cv2.FindContours(singleMask, out OpenCvSharp.Point[][] cnts, out _, RetrievalModes.External, ContourApproximationModes.ApproxNone);
+                                        if (cnts.Length > 0)
+                                        {
+                                            double peri = Cv2.ArcLength(cnts[0], true);
+                                            if (peri > 0) circularity = Math.Min(1.0, (4.0 * Math.PI * area) / (peri * peri));
+                                        }
+                                    }
+
+                                    arArr[i] = aspectRatio;
+                                    extArr[i] = extent;
+                                    circArr[i] = circularity;
+
+                                    if (extent >= cclParams.MinExtent &&
+                                        aspectRatio >= cclParams.MinAspectRatio &&
+                                        aspectRatio <= cclParams.MaxAspectRatio)
+                                    {
+                                        passed[i] = true;
+                                        passedCount++;
+                                    }
+                                }
+
+                                // 통과한 블롭만 선명한 팔레트 색상으로 렌더링
+                                for (int r = 0; r < labels.Rows; r++)
+                                {
+                                    for (int c = 0; c < labels.Cols; c++)
+                                    {
+                                        int lbl = labelIdx[r, c];
+                                        if (lbl > 0 && passed[lbl])
+                                        {
+                                            dstIdx[r, c] = palette[(lbl - 1) % palette.Length];
+                                        }
+                                    }
+                                }
+
+                                // 형상 특징량 오버레이 (Bounding Box, Centroid, AR/Ex/Circ)
+                                if (cclParams.ShowDescriptors)
+                                {
+                                    for (int i = 1; i < numLabels; i++)
+                                    {
+                                        if (!passed[i]) continue;
+                                        int x = stats.At<int>(i, (int)ConnectedComponentsTypes.Left);
+                                        int y = stats.At<int>(i, (int)ConnectedComponentsTypes.Top);
+                                        int w = stats.At<int>(i, (int)ConnectedComponentsTypes.Width);
+                                        int h = stats.At<int>(i, (int)ConnectedComponentsTypes.Height);
+                                        double cx = centroids.At<double>(i, 0);
+                                        double cy = centroids.At<double>(i, 1);
+
+                                        Cv2.Rectangle(_destImage, new OpenCvSharp.Rect(x, y, w, h), new Scalar(0, 255, 255), 2);
+                                        Cv2.Circle(_destImage, new OpenCvSharp.Point((int)cx, (int)cy), 4, new Scalar(0, 0, 255), -1);
+                                        string labelText = $"#{i} AR:{arArr[i]:F2} Ex:{extArr[i]:F2}";
+                                        int textY = Math.Max(16, y - 5);
+                                        Cv2.PutText(_destImage, labelText, new OpenCvSharp.Point(x, textY),
+                                            HersheyFonts.HersheySimplex, 0.42, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
+                                    }
+                                }
+
+                                resultMessage += $": CCL ({cclParams.Algorithm}, {conn}, {sw.Elapsed.TotalMilliseconds:F2}ms) Passed={passedCount}/{totalCandidates}";
+                            }
+                        }
+                        break;
+
                 }
             });
 
