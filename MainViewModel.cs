@@ -177,6 +177,7 @@ namespace Vision_OpenCV_App
                 "Flood Fill Segmentation",
                 "Watershed (Deep-Dive)",
                 "GrabCut (Deep-Dive)",
+                "Mean Shift Filtering",
 
             };
         }
@@ -312,6 +313,10 @@ namespace Vision_OpenCV_App
 
                 case "GrabCut (Deep-Dive)":
                     CurrentParameters = new GrabCutDeepParams();
+                    break;
+
+                case "Mean Shift Filtering":
+                    CurrentParameters = new MeanShiftParams();
                     break;
 
                 default:

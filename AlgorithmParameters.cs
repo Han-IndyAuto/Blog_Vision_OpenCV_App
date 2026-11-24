@@ -2452,4 +2452,40 @@ namespace Vision_OpenCV_App
         public List<GrabCutDeepStage> DisplayStageSource { get; } = Enum.GetValues(typeof(GrabCutDeepStage)).Cast<GrabCutDeepStage>().ToList();
     }
 
+    // 평균 이동 필터 (Mean Shift Filtering & Segmentation) 파라미터 클래스 (#46)
+    public class MeanShiftParams : AlgorithmParameters
+    {
+        // 공간 윈도우 반경 (sp: Spatial Window Radius)
+        private double _spatialRadius = 15.0;
+        public double SpatialRadius
+        {
+            get => _spatialRadius;
+            set { _spatialRadius = Math.Round(Math.Clamp(value, 3.0, 50.0), 1); OnPropertyChanged(); }
+        }
+
+        // 색상 윈도우 반경 (sr: Color Window Radius)
+        private double _colorRadius = 30.0;
+        public double ColorRadius
+        {
+            get => _colorRadius;
+            set { _colorRadius = Math.Round(Math.Clamp(value, 5.0, 80.0), 1); OnPropertyChanged(); }
+        }
+
+        // 가우시안 피라미드 최대 레벨 (maxLevel: 0 ~ 3)
+        private int _maxLevel = 2;
+        public int MaxLevel
+        {
+            get => _maxLevel;
+            set { _maxLevel = Math.Clamp(value, 0, 3); OnPropertyChanged(); }
+        }
+
+        // 평탄화된 영역의 경계선(Canny Edge) 오버레이 여부
+        private bool _showSegmentEdges = false;
+        public bool ShowSegmentEdges
+        {
+            get => _showSegmentEdges;
+            set { if (_showSegmentEdges == value) return; _showSegmentEdges = value; OnPropertyChanged(); }
+        }
+    }
+
 }

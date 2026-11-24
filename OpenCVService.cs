@@ -2532,6 +2532,38 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Mean Shift Filtering":
+                        if (parameters is MeanShiftParams msParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                _destImage = new Mat();
+                                var termCrit = new TermCriteria(CriteriaTypes.MaxIter | CriteriaTypes.Eps, 5, 1.0);
+                                var sw = System.Diagnostics.Stopwatch.StartNew();
+                                Cv2.PyrMeanShiftFiltering(srcBgr, _destImage, msParams.SpatialRadius, msParams.ColorRadius, msParams.MaxLevel, termCrit);
+                                sw.Stop();
+
+                                if (msParams.ShowSegmentEdges)
+                                {
+                                    using (Mat gray = new Mat())
+                                    using (Mat edges = new Mat())
+                                    {
+                                        Cv2.CvtColor(_destImage, gray, ColorConversionCodes.BGR2GRAY);
+                                        Cv2.Canny(gray, edges, 35, 100);
+                                        _destImage.SetTo(new Scalar(255, 255, 0), edges); // 시안(하늘색) 분할 경계선 오버레이
+                                    }
+                                }
+
+                                resultMessage += $": MeanShift (sp={msParams.SpatialRadius:F0}, sr={msParams.ColorRadius:F0}, lvl={msParams.MaxLevel}, {sw.Elapsed.TotalMilliseconds:F1}ms)";
+                            }
+                        }
+                        break;
+
                 }
             });
 

@@ -1688,6 +1688,48 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 평균 이동 필터 (Mean Shift Filtering & Segmentation) 템플릿 (#46) -->
+        <DataTemplate DataType="{x:Type local:MeanShiftParams}">
+            <StackPanel>
+                <TextBlock Text="Mean Shift Filtering Settings" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Spatial Radius (sp: 공간 탐색 반경)" Margin="0,5,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="3" Maximum="50" Value="{Binding SpatialRadius}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding SpatialRadius, StringFormat=F0}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Color Radius (sr: 색상 유사도 반경)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="5" Maximum="80" Value="{Binding ColorRadius}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding ColorRadius, StringFormat=F0}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Pyramid MaxLevel (피라미드 가속 레벨: 0~3)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0" Maximum="3" Value="{Binding MaxLevel}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding MaxLevel}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <CheckBox Content="Overlay Region Segmentation Edges" IsChecked="{Binding ShowSegmentEdges}" Margin="0,10,0,0"/>
+
+                <TextBlock Text="* K값 지정 없이 5차원(x,y,B,G,R) 밀도 극대점으로 수렴해 경계를 보존하며 영역을 평탄화합니다."
+                           Foreground="Gray" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

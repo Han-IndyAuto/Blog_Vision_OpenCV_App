@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 11월 24일 (Fourth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #46 적용.
+- 연속 영역 변환 및 분할 심화 시리즈 여섯 번째(최종) 단계로 평균 이동 필터(Mean Shift Filtering & Segmentation) 구현.
+- `Cv2.PyrMeanShiftFiltering()`을 이용해 공간 반경(`sp`), 색상 반경(`sr`), 피라미드 최대 레벨(`maxLevel`)에 따른 경계 보존 평탄화·포스터화 및 분할 경계선 오버레이 기능 추가.
+
+---
+
+
 ## 📅 2026년 11월 24일 (Third Commit)
 **작성자:** indy  
 **검토자:** indy
