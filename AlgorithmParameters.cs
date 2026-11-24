@@ -2394,4 +2394,62 @@ namespace Vision_OpenCV_App
         public List<WatershedDeepStage> DisplayStageSource { get; } = Enum.GetValues(typeof(WatershedDeepStage)).Cast<WatershedDeepStage>().ToList();
     }
 
+    // 그랩컷 심화: 2단계 파이프라인 시각화 열거형 (#45)
+    public enum GrabCutDeepStage
+    {
+        Stage1_RectOnly,      // 1차 사각형 ROI(InitWithRect) 단독 추출
+        Stage2_FourClassMask, // 4클래스 마스크(BGD/PR_BGD/PR_FGD/FGD) 및 보정 시드 확인
+        Stage3_MaskRefined    // 2차 마스크 보정(InitWithMask) 최종 전경 추출
+    }
+
+    // 그랩컷 심화 (Interactive GrabCut with Mask Refinement) 파라미터 클래스 (#45)
+    public class GrabCutDeepParams : AlgorithmParameters
+    {
+        private GrabCutDeepStage _displayStage = GrabCutDeepStage.Stage3_MaskRefined;
+        public GrabCutDeepStage DisplayStage
+        {
+            get => _displayStage;
+            set { if (_displayStage == value) return; _displayStage = value; OnPropertyChanged(); }
+        }
+
+        private int _roiXPercent = 10;
+        public int RoiXPercent { get => _roiXPercent; set { _roiXPercent = Math.Clamp(value, 0, 80); OnPropertyChanged(); } }
+
+        private int _roiYPercent = 14;
+        public int RoiYPercent { get => _roiYPercent; set { _roiYPercent = Math.Clamp(value, 0, 80); OnPropertyChanged(); } }
+
+        private int _roiWPercent = 76;
+        public int RoiWPercent { get => _roiWPercent; set { _roiWPercent = Math.Clamp(value, 10, 100); OnPropertyChanged(); } }
+
+        private int _roiHPercent = 85;
+        public int RoiHPercent { get => _roiHPercent; set { _roiHPercent = Math.Clamp(value, 10, 100); OnPropertyChanged(); } }
+
+        private int _rectIterations = 3;
+        public int RectIterations { get => _rectIterations; set { _rectIterations = Math.Clamp(value, 1, 10); OnPropertyChanged(); } }
+
+        private int _maskIterations = 3;
+        public int MaskIterations { get => _maskIterations; set { _maskIterations = Math.Clamp(value, 1, 10); OnPropertyChanged(); } }
+
+        // 2차 보정용 확실한 전경(GC_FGD=1) 및 배경(GC_BGD=0) 시드 위치 (%)
+        private int _fgSeedXPercent = 43;
+        public int FgSeedXPercent { get => _fgSeedXPercent; set { _fgSeedXPercent = Math.Clamp(value, 1, 99); OnPropertyChanged(); } }
+
+        private int _fgSeedYPercent = 23;
+        public int FgSeedYPercent { get => _fgSeedYPercent; set { _fgSeedYPercent = Math.Clamp(value, 1, 99); OnPropertyChanged(); } }
+
+        private int _bgSeedXPercent = 25;
+        public int BgSeedXPercent { get => _bgSeedXPercent; set { _bgSeedXPercent = Math.Clamp(value, 1, 99); OnPropertyChanged(); } }
+
+        private int _bgSeedYPercent = 86;
+        public int BgSeedYPercent { get => _bgSeedYPercent; set { _bgSeedYPercent = Math.Clamp(value, 1, 99); OnPropertyChanged(); } }
+
+        private int _seedRadius = 18;
+        public int SeedRadius { get => _seedRadius; set { _seedRadius = Math.Clamp(value, 4, 60); OnPropertyChanged(); } }
+
+        private bool _showGuides = true;
+        public bool ShowGuides { get => _showGuides; set { if (_showGuides == value) return; _showGuides = value; OnPropertyChanged(); } }
+
+        public List<GrabCutDeepStage> DisplayStageSource { get; } = Enum.GetValues(typeof(GrabCutDeepStage)).Cast<GrabCutDeepStage>().ToList();
+    }
+
 }

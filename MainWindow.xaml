@@ -1638,6 +1638,56 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 그랩컷 심화 (Interactive GrabCut with Mask Refinement) 템플릿 (#45) -->
+        <DataTemplate DataType="{x:Type local:GrabCutDeepParams}">
+            <StackPanel>
+                <TextBlock Text="GrabCut Deep-Dive (GMM &amp; Mask Refine)" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Pipeline Stage (1차 Rect / 4클래스 마스크 / 2차 보정)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding DisplayStageSource}" SelectedItem="{Binding DisplayStage}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="1st Stage ROI (X% / Y% / W% / H%)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Text="{Binding RoiXPercent}" Margin="0,0,3,0" TextAlignment="Center"/>
+                    <TextBox Grid.Column="1" Text="{Binding RoiYPercent}" Margin="0,0,3,0" TextAlignment="Center"/>
+                    <TextBox Grid.Column="2" Text="{Binding RoiWPercent}" Margin="0,0,3,0" TextAlignment="Center"/>
+                    <TextBox Grid.Column="3" Text="{Binding RoiHPercent}" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Sure FG Seed (X% / Y%) &amp; Radius" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Text="{Binding FgSeedXPercent}" Margin="0,0,3,0" TextAlignment="Center"/>
+                    <TextBox Grid.Column="1" Text="{Binding FgSeedYPercent}" Margin="0,0,3,0" TextAlignment="Center"/>
+                    <TextBox Grid.Column="2" Text="{Binding SeedRadius}" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Sure BG Seed (X% / Y%) &amp; Iterations" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Text="{Binding BgSeedXPercent}" Margin="0,0,3,0" TextAlignment="Center"/>
+                    <TextBox Grid.Column="1" Text="{Binding BgSeedYPercent}" Margin="0,0,3,0" TextAlignment="Center"/>
+                    <TextBox Grid.Column="2" Text="{Binding MaskIterations}" TextAlignment="Center"/>
+                </Grid>
+
+                <CheckBox Content="Show ROI Box &amp; FG(초록)/BG(빨강) Guides" IsChecked="{Binding ShowGuides}" Margin="0,8,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

@@ -176,6 +176,7 @@ namespace Vision_OpenCV_App
                 "Connected Components (Deep-Dive)",
                 "Flood Fill Segmentation",
                 "Watershed (Deep-Dive)",
+                "GrabCut (Deep-Dive)",
 
             };
         }
@@ -307,6 +308,10 @@ namespace Vision_OpenCV_App
 
                 case "Watershed (Deep-Dive)":
                     CurrentParameters = new WatershedDeepParams();
+                    break;
+
+                case "GrabCut (Deep-Dive)":
+                    CurrentParameters = new GrabCutDeepParams();
                     break;
 
                 default:

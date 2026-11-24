@@ -2440,6 +2440,98 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "GrabCut (Deep-Dive)":
+                        if (parameters is GrabCutDeepParams gcParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat mask = new Mat())
+                            using (Mat bgdModel = new Mat())
+                            using (Mat fgdModel = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                int rx = Math.Clamp((int)(srcBgr.Cols * gcParams.RoiXPercent / 100.0), 1, srcBgr.Cols - 10);
+                                int ry = Math.Clamp((int)(srcBgr.Rows * gcParams.RoiYPercent / 100.0), 1, srcBgr.Rows - 10);
+                                int rw = Math.Clamp((int)(srcBgr.Cols * gcParams.RoiWPercent / 100.0), 10, srcBgr.Cols - rx - 1);
+                                int rh = Math.Clamp((int)(srcBgr.Rows * gcParams.RoiHPercent / 100.0), 10, srcBgr.Rows - ry - 1);
+                                OpenCvSharp.Rect roiRect = new OpenCvSharp.Rect(rx, ry, rw, rh);
+
+                                // 1단계: 사각형 ROI 기반 GMM 초기화 및 1차 Min-Cut 분할
+                                Cv2.GrabCut(srcBgr, mask, roiRect, bgdModel, fgdModel, gcParams.RectIterations, GrabCutModes.InitWithRect);
+
+                                OpenCvSharp.Point fgPt = new OpenCvSharp.Point(
+                                    Math.Clamp((int)(srcBgr.Cols * gcParams.FgSeedXPercent / 100.0), 0, srcBgr.Cols - 1),
+                                    Math.Clamp((int)(srcBgr.Rows * gcParams.FgSeedYPercent / 100.0), 0, srcBgr.Rows - 1));
+                                OpenCvSharp.Point bgPt = new OpenCvSharp.Point(
+                                    Math.Clamp((int)(srcBgr.Cols * gcParams.BgSeedXPercent / 100.0), 0, srcBgr.Cols - 1),
+                                    Math.Clamp((int)(srcBgr.Rows * gcParams.BgSeedYPercent / 100.0), 0, srcBgr.Rows - 1));
+
+                                if (gcParams.DisplayStage != GrabCutDeepStage.Stage1_RectOnly)
+                                {
+                                    // 2단계: 사용자 확실한 전경(GC_FGD=1) 및 배경(GC_BGD=0) 마스크 주입 후 재학습/보정
+                                    Cv2.Circle(mask, fgPt, gcParams.SeedRadius, new Scalar((byte)GrabCutClasses.FGD), -1);
+                                    Cv2.Circle(mask, bgPt, gcParams.SeedRadius, new Scalar((byte)GrabCutClasses.BGD), -1);
+
+                                    Cv2.GrabCut(srcBgr, mask, roiRect, bgdModel, fgdModel, gcParams.MaskIterations, GrabCutModes.InitWithMask);
+                                }
+
+                                int fgPixels = 0;
+                                var maskIdx = mask.GetGenericIndexer<byte>();
+
+                                if (gcParams.DisplayStage == GrabCutDeepStage.Stage2_FourClassMask)
+                                {
+                                    _destImage = new Mat(srcBgr.Size(), MatType.CV_8UC3);
+                                    var dstIdx = _destImage.GetGenericIndexer<Vec3b>();
+                                    for (int y = 0; y < mask.Rows; y++)
+                                    {
+                                        for (int x = 0; x < mask.Cols; x++)
+                                        {
+                                            byte c = maskIdx[y, x];
+                                            if (c == (byte)GrabCutClasses.FGD) { dstIdx[y, x] = new Vec3b(60, 230, 80); fgPixels++; }
+                                            else if (c == (byte)GrabCutClasses.PR_FGD) { dstIdx[y, x] = new Vec3b(40, 180, 255); fgPixels++; }
+                                            else if (c == (byte)GrabCutClasses.PR_BGD) { dstIdx[y, x] = new Vec3b(95, 65, 45); }
+                                            else { dstIdx[y, x] = new Vec3b(30, 20, 20); }
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    _destImage = new Mat(srcBgr.Size(), MatType.CV_8UC3, new Scalar(24, 24, 28));
+                                    var srcIdx = srcBgr.GetGenericIndexer<Vec3b>();
+                                    var dstIdx = _destImage.GetGenericIndexer<Vec3b>();
+                                    for (int y = 0; y < mask.Rows; y++)
+                                    {
+                                        for (int x = 0; x < mask.Cols; x++)
+                                        {
+                                            byte c = maskIdx[y, x];
+                                            if (c == (byte)GrabCutClasses.FGD || c == (byte)GrabCutClasses.PR_FGD)
+                                            {
+                                                dstIdx[y, x] = srcIdx[y, x];
+                                                fgPixels++;
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (gcParams.ShowGuides)
+                                {
+                                    Cv2.Rectangle(_destImage, roiRect, new Scalar(0, 255, 255), 2);
+                                    if (gcParams.DisplayStage != GrabCutDeepStage.Stage1_RectOnly)
+                                    {
+                                        Cv2.Circle(_destImage, fgPt, gcParams.SeedRadius, new Scalar(0, 255, 0), 2);
+                                        Cv2.Circle(_destImage, bgPt, gcParams.SeedRadius, new Scalar(0, 0, 255), 2);
+                                    }
+                                }
+
+                                double fgRatio = 100.0 * fgPixels / Math.Max(1, srcBgr.Rows * srcBgr.Cols);
+                                resultMessage += $": GrabCut ({gcParams.DisplayStage}) FG={fgPixels}px ({fgRatio:F1}%)";
+                            }
+                        }
+                        break;
+
                 }
             });
 

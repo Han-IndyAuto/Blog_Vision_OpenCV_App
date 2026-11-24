@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 11월 24일 (Third Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #45 적용.
+- 연속 영역 변환 및 분할 심화 시리즈 다섯 번째 단계로 그랩컷 심화(Interactive GrabCut with Mask Refinement) 구현.
+- 1차 사각형 ROI 초기화(`GrabCutModes.InitWithRect`) 후 4클래스 마스크(`BGD`, `PR_BGD`, `PR_FGD`, `FGD`) 시각화 및 사용자 확실한 전경(`GC_FGD=1`)·배경(`GC_BGD=0`) 시드 주입을 통한 2차 정밀 보정(`GrabCutModes.InitWithMask`) 파이프라인 추가.
+
+---
+
+
 ## 📅 2026년 11월 24일 (Second Commit)
 **작성자:** indy  
 **검토자:** indy
