@@ -175,6 +175,7 @@ namespace Vision_OpenCV_App
                 "Distance Transform (Deep-Dive)",
                 "Connected Components (Deep-Dive)",
                 "Flood Fill Segmentation",
+                "Watershed (Deep-Dive)",
 
             };
         }
@@ -302,6 +303,10 @@ namespace Vision_OpenCV_App
 
                 case "Flood Fill Segmentation":
                     CurrentParameters = new FloodFillParams();
+                    break;
+
+                case "Watershed (Deep-Dive)":
+                    CurrentParameters = new WatershedDeepParams();
                     break;
 
                 default:

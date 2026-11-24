@@ -2318,4 +2318,80 @@ namespace Vision_OpenCV_App
         public List<PixelConnectivity> ConnectivitySource { get; } = Enum.GetValues(typeof(PixelConnectivity)).Cast<PixelConnectivity>().ToList();
     }
 
+    // 워터셰드 심화: 단계별 시각화 열거형 (#44)
+    public enum WatershedDeepStage
+    {
+        MorphGradientMap,   // 모폴로지 그라디언트 지형도 (경계 능선)
+        MarkerSeeds,        // 마커 제어 시드(Sure FG / Sure BG / Unknown)
+        WatershedCounted    // 최종 워터셰드 분할 + 개별 객체 카운팅 번호
+    }
+
+    // 워터셰드 심화 (Gradient Watershed & Touching Objects) 파라미터 클래스 (#44)
+    public class WatershedDeepParams : AlgorithmParameters
+    {
+        private WatershedDeepStage _displayStage = WatershedDeepStage.WatershedCounted;
+        public WatershedDeepStage DisplayStage
+        {
+            get => _displayStage;
+            set { if (_displayStage == value) return; _displayStage = value; OnPropertyChanged(); }
+        }
+
+        private bool _useMorphGradient = true;
+        public bool UseMorphGradient
+        {
+            get => _useMorphGradient;
+            set { if (_useMorphGradient == value) return; _useMorphGradient = value; OnPropertyChanged(); }
+        }
+
+        private bool _invertBinary = true;
+        public bool InvertBinary
+        {
+            get => _invertBinary;
+            set { if (_invertBinary == value) return; _invertBinary = value; OnPropertyChanged(); }
+        }
+
+        private int _morphKernelSize = 3;
+        public int MorphKernelSize
+        {
+            get => _morphKernelSize;
+            set
+            {
+                int v = Math.Clamp(value, 3, 9);
+                if (v % 2 == 0) v++;
+                _morphKernelSize = v;
+                OnPropertyChanged();
+            }
+        }
+
+        private int _openingIterations = 2;
+        public int OpeningIterations
+        {
+            get => _openingIterations;
+            set { _openingIterations = Math.Clamp(value, 1, 5); OnPropertyChanged(); }
+        }
+
+        private int _bgDilationIterations = 3;
+        public int BgDilationIterations
+        {
+            get => _bgDilationIterations;
+            set { _bgDilationIterations = Math.Clamp(value, 1, 6); OnPropertyChanged(); }
+        }
+
+        private double _fgDistRatio = 0.65;
+        public double FgDistRatio
+        {
+            get => _fgDistRatio;
+            set { _fgDistRatio = Math.Round(Math.Clamp(value, 0.20, 0.85), 2); OnPropertyChanged(); }
+        }
+
+        private bool _showObjectIndex = true;
+        public bool ShowObjectIndex
+        {
+            get => _showObjectIndex;
+            set { if (_showObjectIndex == value) return; _showObjectIndex = value; OnPropertyChanged(); }
+        }
+
+        public List<WatershedDeepStage> DisplayStageSource { get; } = Enum.GetValues(typeof(WatershedDeepStage)).Cast<WatershedDeepStage>().ToList();
+    }
+
 }

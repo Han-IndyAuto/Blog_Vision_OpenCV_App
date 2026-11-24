@@ -2284,6 +2284,162 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Watershed (Deep-Dive)":
+                        if (parameters is WatershedDeepParams wsParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat gray = new Mat())
+                            using (Mat bin = new Mat())
+                            using (Mat opening = new Mat())
+                            using (Mat sureBg = new Mat())
+                            using (Mat dist = new Mat())
+                            using (Mat sureFg = new Mat())
+                            using (Mat sureFg8u = new Mat())
+                            using (Mat unknown = new Mat())
+                            using (Mat markers = new Mat())
+                            using (Mat gradBgr = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+
+                                // 1. Otsu 자동 이진화
+                                ThresholdTypes thType = (wsParams.InvertBinary ? ThresholdTypes.BinaryInv : ThresholdTypes.Binary) | ThresholdTypes.Otsu;
+                                Cv2.Threshold(gray, bin, 0, 255, thType);
+
+                                using (Mat kernel = Cv2.GetStructuringElement(MorphShapes.Ellipse, new OpenCvSharp.Size(wsParams.MorphKernelSize, wsParams.MorphKernelSize)))
+                                {
+                                    // 2. 모폴로지 열림(Opening)으로 미세 노이즈 제거 + Sure BG 팽창
+                                    Cv2.MorphologyEx(bin, opening, MorphTypes.Open, kernel, iterations: wsParams.OpeningIterations);
+                                    Cv2.Dilate(opening, sureBg, kernel, iterations: wsParams.BgDilationIterations);
+
+                                    // 3. 모폴로지 그라디언트(MorphTypes.Gradient) 지형도 생성 (경계 능선 강화)
+                                    Cv2.MorphologyEx(srcBgr, gradBgr, MorphTypes.Gradient, kernel);
+                                }
+
+                                // 4. 거리 변환 -> Sure FG 씨앗 마커 추출
+                                Cv2.DistanceTransform(opening, dist, DistanceTypes.L2, DistanceTransformMasks.Mask5);
+                                Cv2.MinMaxLoc(dist, out _, out double maxDist);
+                                Cv2.Threshold(dist, sureFg, wsParams.FgDistRatio * maxDist, 255, ThresholdTypes.Binary);
+                                sureFg.ConvertTo(sureFg8u, MatType.CV_8UC1);
+
+                                // 5. Unknown 경계 영역 = Sure BG - Sure FG
+                                Cv2.Subtract(sureBg, sureFg8u, unknown);
+
+                                // 6. 마커 라벨링 (배경=1, Unknown=0, 개별 객체 시드=2..N+1)
+                                int numSeeds = Cv2.ConnectedComponents(sureFg8u, markers);
+                                Cv2.Add(markers, new Scalar(1), markers);
+                                markers.SetTo(new Scalar(0), unknown);
+
+                                int objCount = Math.Max(0, numSeeds - 1);
+
+                                Vec3b[] palette =
+                                {
+                                    new Vec3b(80, 220, 80),
+                                    new Vec3b(255, 160, 50),
+                                    new Vec3b(60, 210, 255),
+                                    new Vec3b(230, 90, 240),
+                                    new Vec3b(90, 110, 255),
+                                    new Vec3b(170, 255, 90),
+                                    new Vec3b(255, 120, 170),
+                                    new Vec3b(80, 255, 210)
+                                };
+
+                                if (wsParams.DisplayStage == WatershedDeepStage.MorphGradientMap)
+                                {
+                                    _destImage = new Mat();
+                                    Cv2.ConvertScaleAbs(gradBgr, _destImage, 2.2, 0);
+                                    resultMessage += $": MorphGradient Elevation Map (Kernel={wsParams.MorphKernelSize}x{wsParams.MorphKernelSize})";
+                                }
+                                else if (wsParams.DisplayStage == WatershedDeepStage.MarkerSeeds)
+                                {
+                                    _destImage = new Mat(srcBgr.Size(), MatType.CV_8UC3, new Scalar(35, 35, 35));
+                                    var mIdx = markers.GetGenericIndexer<int>();
+                                    var dIdx = _destImage.GetGenericIndexer<Vec3b>();
+                                    for (int y = 0; y < markers.Rows; y++)
+                                    {
+                                        for (int x = 0; x < markers.Cols; x++)
+                                        {
+                                            int m = mIdx[y, x];
+                                            if (m == 0) dIdx[y, x] = new Vec3b(110, 110, 110);      // Unknown 영역
+                                            else if (m >= 2) dIdx[y, x] = palette[(m - 2) % palette.Length]; // 전경 시드
+                                        }
+                                    }
+                                    resultMessage += $": Marker Seeds (FgRatio={wsParams.FgDistRatio:F2}) Seeds={objCount}";
+                                }
+                                else
+                                {
+                                    // 7. Watershed 실행 (모폴로지 그라디언트 지형도 또는 원본 컬러 영상)
+                                    using (Mat topoInput = wsParams.UseMorphGradient ? gradBgr.Clone() : srcBgr.Clone())
+                                    {
+                                        Cv2.Watershed(topoInput, markers);
+                                    }
+
+                                    using (Mat colorOverlay = srcBgr.Clone())
+                                    {
+                                        var mIdx = markers.GetGenericIndexer<int>();
+                                        var oIdx = colorOverlay.GetGenericIndexer<Vec3b>();
+
+                                        long[] sumX = new long[numSeeds + 2];
+                                        long[] sumY = new long[numSeeds + 2];
+                                        int[] cnt = new int[numSeeds + 2];
+
+                                        for (int y = 0; y < markers.Rows; y++)
+                                        {
+                                            for (int x = 0; x < markers.Cols; x++)
+                                            {
+                                                int m = mIdx[y, x];
+                                                if (m >= 2 && m < sumX.Length)
+                                                {
+                                                    oIdx[y, x] = palette[(m - 2) % palette.Length];
+                                                    sumX[m] += x;
+                                                    sumY[m] += y;
+                                                    cnt[m]++;
+                                                }
+                                            }
+                                        }
+
+                                        _destImage = new Mat();
+                                        Cv2.AddWeighted(srcBgr, 0.58, colorOverlay, 0.42, 0, _destImage);
+
+                                        // 분수령 댐 경계선(-1)을 선명한 빨간색으로 강조
+                                        var dstIdx = _destImage.GetGenericIndexer<Vec3b>();
+                                        for (int y = 1; y < markers.Rows - 1; y++)
+                                        {
+                                            for (int x = 1; x < markers.Cols - 1; x++)
+                                            {
+                                                if (mIdx[y, x] == -1)
+                                                    dstIdx[y, x] = new Vec3b(0, 0, 255);
+                                            }
+                                        }
+
+                                        int counted = 0;
+                                        for (int m = 2; m < sumX.Length; m++)
+                                        {
+                                            if (cnt[m] < 20) continue;
+                                            counted++;
+                                            if (wsParams.ShowObjectIndex)
+                                            {
+                                                int cx = (int)(sumX[m] / cnt[m]);
+                                                int cy = (int)(sumY[m] / cnt[m]);
+                                                Cv2.Circle(_destImage, new OpenCvSharp.Point(cx, cy), 9, new Scalar(20, 20, 20), -1);
+                                                string numText = counted.ToString();
+                                                int tx = cx - (numText.Length > 1 ? 7 : 4);
+                                                Cv2.PutText(_destImage, numText, new OpenCvSharp.Point(tx, cy + 4),
+                                                    HersheyFonts.HersheySimplex, 0.38, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
+                                            }
+                                        }
+
+                                        resultMessage += $": Watershed Deep-Dive (MorphGrad={wsParams.UseMorphGradient}, FgRatio={wsParams.FgDistRatio:F2}) Counted={counted} objects";
+                                    }
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

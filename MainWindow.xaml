@@ -1600,6 +1600,44 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 워터셰드 심화 (Gradient Watershed & Touching Objects) 템플릿 (#44) -->
+        <DataTemplate DataType="{x:Type local:WatershedDeepParams}">
+            <StackPanel>
+                <TextBlock Text="Watershed Deep-Dive (Touching Objects)" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Display Stage (단계별 시각화)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding DisplayStageSource}" SelectedItem="{Binding DisplayStage}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Sure FG Distance Ratio (시드 임계 비율)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0.20" Maximum="0.85" Value="{Binding FgDistRatio}" VerticalAlignment="Center" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding FgDistRatio, StringFormat=F2}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Opening / BG Dilation Iterations" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="38"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="38"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="1" Maximum="5" Value="{Binding OpeningIterations}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding OpeningIterations}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="1" Maximum="6" Value="{Binding BgDilationIterations}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding BgDilationIterations}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <CheckBox Content="Use Morphological Gradient Elevation Map" IsChecked="{Binding UseMorphGradient}" Margin="0,8,0,0"/>
+                <CheckBox Content="Invert Binary (Otsu: 흰 배경 위 어두운 객체)" IsChecked="{Binding InvertBinary}" Margin="0,4,0,0"/>
+                <CheckBox Content="Show Individual Object Count &amp; Index" IsChecked="{Binding ShowObjectIndex}" Margin="0,4,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"
