@@ -1554,6 +1554,52 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 색 채우기 (Flood Fill Segmentation) 템플릿 (#43) -->
+        <DataTemplate DataType="{x:Type local:FloodFillParams}">
+            <StackPanel>
+                <TextBlock Text="Flood Fill Segmentation Settings" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Range Mode (색상 비교 방식)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding RangeModeSource}" SelectedItem="{Binding RangeMode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Output Mode (채우기 / 마스크 추출)" Margin="0,8,0,0"/>
+                <ComboBox ItemsSource="{Binding OutputModeSource}" SelectedItem="{Binding OutputMode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Connectivity (4방향 / 8방향 연결성)" Margin="0,8,0,0"/>
+                <ComboBox ItemsSource="{Binding ConnectivitySource}" SelectedItem="{Binding Connectivity}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Seed Point (X% / Y%)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="38"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="38"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="1" Maximum="99" Value="{Binding SeedXPercent}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding SeedXPercent}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="1" Maximum="99" Value="{Binding SeedYPercent}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding SeedYPercent}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Tolerance (loDiff / upDiff)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="38"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="38"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0" Maximum="100" Value="{Binding LoDiff}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding LoDiff}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding UpDiff}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding UpDiff}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <CheckBox Content="Show Seed Crosshair &amp; Filled Rect" IsChecked="{Binding ShowSeedMarker}" Margin="0,8,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

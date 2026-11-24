@@ -2212,6 +2212,78 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Flood Fill Segmentation":
+                        if (parameters is FloodFillParams ffParams)
+                        {
+                            using (Mat workImg = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, workImg, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(workImg);
+
+                                int seedX = Math.Clamp((int)(workImg.Cols * ffParams.SeedXPercent / 100.0), 0, workImg.Cols - 1);
+                                int seedY = Math.Clamp((int)(workImg.Rows * ffParams.SeedYPercent / 100.0), 0, workImg.Rows - 1);
+                                OpenCvSharp.Point seedPt = new OpenCvSharp.Point(seedX, seedY);
+
+                                // FloodFill 마스크는 원본보다 가로/세로 각각 2픽셀씩 커야 함 (rows+2, cols+2)
+                                using (Mat mask = new Mat(workImg.Rows + 2, workImg.Cols + 2, MatType.CV_8UC1, Scalar.All(0)))
+                                {
+                                    FloodFillFlags flags = (ffParams.Connectivity == PixelConnectivity.Connectivity8)
+                                        ? FloodFillFlags.Link8
+                                        : FloodFillFlags.Link4;
+
+                                    if (ffParams.RangeMode == FloodFillRangeMode.FixedRange)
+                                        flags |= FloodFillFlags.FixedRange;
+
+                                    // 마스크에 기록할 값(255)을 상위 비트(8..15)에 인코딩
+                                    flags |= (FloodFillFlags)(255 << 8);
+
+                                    if (ffParams.OutputMode == FloodFillOutputMode.MaskOnlyBinary)
+                                        flags |= FloodFillFlags.MaskOnly;
+
+                                    Scalar loDiff = Scalar.All(ffParams.LoDiff);
+                                    Scalar upDiff = Scalar.All(ffParams.UpDiff);
+                                    Scalar newVal = new Scalar(40, 210, 255); // 선명한 주황/금색 계열 채우기
+
+                                    int filledPixels = Cv2.FloodFill(
+                                        workImg,
+                                        mask,
+                                        seedPt,
+                                        newVal,
+                                        out OpenCvSharp.Rect filledRect,
+                                        loDiff,
+                                        upDiff,
+                                        flags);
+
+                                    if (ffParams.OutputMode == FloodFillOutputMode.MaskOnlyBinary)
+                                    {
+                                        // (rows+2, cols+2) 마스크에서 테두리 1px을 제외한 내부 영역만 추출
+                                        using (Mat croppedMask = new Mat(mask, new OpenCvSharp.Rect(1, 1, workImg.Cols, workImg.Rows)))
+                                        {
+                                            _destImage = new Mat();
+                                            Cv2.CvtColor(croppedMask, _destImage, ColorConversionCodes.GRAY2BGR);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        _destImage = workImg.Clone();
+                                    }
+
+                                    if (ffParams.ShowSeedMarker)
+                                    {
+                                        Cv2.Rectangle(_destImage, filledRect, new Scalar(0, 255, 0), 2);
+                                        Cv2.DrawMarker(_destImage, seedPt, new Scalar(0, 0, 255), MarkerTypes.Cross, 18, 2);
+                                        Cv2.Circle(_destImage, seedPt, 5, new Scalar(255, 255, 255), 2);
+                                    }
+
+                                    double ratio = 100.0 * filledPixels / Math.Max(1, workImg.Rows * workImg.Cols);
+                                    resultMessage += $": FloodFill ({ffParams.RangeMode}, {ffParams.OutputMode}, tol={ffParams.LoDiff}/{ffParams.UpDiff}) Filled={filledPixels}px ({ratio:F1}%)";
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

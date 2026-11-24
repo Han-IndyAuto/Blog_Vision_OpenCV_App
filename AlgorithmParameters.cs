@@ -2239,4 +2239,83 @@ namespace Vision_OpenCV_App
         public List<PixelConnectivity> ConnectivitySource { get; } = Enum.GetValues(typeof(PixelConnectivity)).Cast<PixelConnectivity>().ToList();
     }
 
+    // 색 채우기 (Flood Fill): 비교 범위 모드 및 출력 모드 열거형 (#43)
+    public enum FloodFillRangeMode
+    {
+        FixedRange,     // 시드 픽셀(초기값) 기준 고정 범위 비교 (FloodFillFlags.FixedRange)
+        FloatingRange   // 바로 인접한 이웃 픽셀 기준 부동 범위 비교 (그라데이션 확장)
+    }
+
+    public enum FloodFillOutputMode
+    {
+        ColorFillOverlay, // 원본 영상에 지정 색상으로 채우기 + 시드/바운딩 박스 표시
+        MaskOnlyBinary    // FloodFillFlags.MaskOnly 기반 (rows+2 x cols+2) 분할 마스크 추출
+    }
+
+    // 색 채우기 (Flood Fill Segmentation) 파라미터 클래스 (#43)
+    public class FloodFillParams : AlgorithmParameters
+    {
+        private FloodFillRangeMode _rangeMode = FloodFillRangeMode.FixedRange;
+        public FloodFillRangeMode RangeMode
+        {
+            get => _rangeMode;
+            set { if (_rangeMode == value) return; _rangeMode = value; OnPropertyChanged(); }
+        }
+
+        private FloodFillOutputMode _outputMode = FloodFillOutputMode.ColorFillOverlay;
+        public FloodFillOutputMode OutputMode
+        {
+            get => _outputMode;
+            set { if (_outputMode == value) return; _outputMode = value; OnPropertyChanged(); }
+        }
+
+        private PixelConnectivity _connectivity = PixelConnectivity.Connectivity4;
+        public PixelConnectivity Connectivity
+        {
+            get => _connectivity;
+            set { if (_connectivity == value) return; _connectivity = value; OnPropertyChanged(); }
+        }
+
+        // 시드 포인트 위치 (이미지 너비/높이 대비 %)
+        private int _seedXPercent = 25;
+        public int SeedXPercent
+        {
+            get => _seedXPercent;
+            set { _seedXPercent = Math.Clamp(value, 1, 99); OnPropertyChanged(); }
+        }
+
+        private int _seedYPercent = 20;
+        public int SeedYPercent
+        {
+            get => _seedYPercent;
+            set { _seedYPercent = Math.Clamp(value, 1, 99); OnPropertyChanged(); }
+        }
+
+        // 하한 / 상한 색상 허용 오차 (loDiff / upDiff)
+        private int _loDiff = 18;
+        public int LoDiff
+        {
+            get => _loDiff;
+            set { _loDiff = Math.Clamp(value, 0, 100); OnPropertyChanged(); }
+        }
+
+        private int _upDiff = 18;
+        public int UpDiff
+        {
+            get => _upDiff;
+            set { _upDiff = Math.Clamp(value, 0, 100); OnPropertyChanged(); }
+        }
+
+        private bool _showSeedMarker = true;
+        public bool ShowSeedMarker
+        {
+            get => _showSeedMarker;
+            set { if (_showSeedMarker == value) return; _showSeedMarker = value; OnPropertyChanged(); }
+        }
+
+        public List<FloodFillRangeMode> RangeModeSource { get; } = Enum.GetValues(typeof(FloodFillRangeMode)).Cast<FloodFillRangeMode>().ToList();
+        public List<FloodFillOutputMode> OutputModeSource { get; } = Enum.GetValues(typeof(FloodFillOutputMode)).Cast<FloodFillOutputMode>().ToList();
+        public List<PixelConnectivity> ConnectivitySource { get; } = Enum.GetValues(typeof(PixelConnectivity)).Cast<PixelConnectivity>().ToList();
+    }
+
 }

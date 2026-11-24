@@ -174,6 +174,7 @@ namespace Vision_OpenCV_App
                 "Hough Circle Transform",
                 "Distance Transform (Deep-Dive)",
                 "Connected Components (Deep-Dive)",
+                "Flood Fill Segmentation",
 
             };
         }
@@ -297,6 +298,10 @@ namespace Vision_OpenCV_App
 
                 case "Connected Components (Deep-Dive)":
                     CurrentParameters = new ConnectedComponentsDeepParams();
+                    break;
+
+                case "Flood Fill Segmentation":
+                    CurrentParameters = new FloodFillParams();
                     break;
 
                 default:

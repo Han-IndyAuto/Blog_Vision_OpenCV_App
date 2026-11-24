@@ -2,6 +2,22 @@
 ---
 
 
+## 📅 2026년 11월 24일 (First Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #43 적용.
+- 연속 영역 변환 및 분할 심화 시리즈 세 번째 단계로 색 채우기(Flood Fill Segmentation) 구현.
+- `Cv2.FloodFill()`을 이용해 시드 포인트(Seed Point) 기반 영역 확장, 고정 범위(`FloodFillFlags.FixedRange`) vs 부동 범위(Floating Range) 비교 구현.
+- `(rows+2, cols+2)` 패딩 마스크와 `FloodFillFlags.MaskOnly` 플래그를 활용한 분할 마스크 단독 추출 기능 추가.
+
+---
+
+
 ## 📅 2026년 11월 23일 (Second Commit)
 **작성자:** indy  
 **검토자:** indy
