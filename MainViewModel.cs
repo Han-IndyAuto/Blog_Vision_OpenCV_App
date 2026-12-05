@@ -193,6 +193,7 @@ namespace Vision_OpenCV_App
                 "1D Edge Caliper Metrology",
                 "QR & Barcode Detection",
                 "Average Hash Matching",
+                "SimpleBlob & Feature2D (GFTT/AKAZE)",
 
             };
         }
@@ -392,6 +393,10 @@ namespace Vision_OpenCV_App
 
                 case "Average Hash Matching":
                     CurrentParameters = new AverageHashParams();
+                    break;
+
+                case "SimpleBlob & Feature2D (GFTT/AKAZE)":
+                    CurrentParameters = new SimpleBlobFeatureParams();
                     break;
 
                 default:

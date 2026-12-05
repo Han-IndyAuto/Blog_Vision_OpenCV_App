@@ -4049,6 +4049,71 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "SimpleBlob & Feature2D (GFTT/AKAZE)":
+                        {
+                            if (parameters is SimpleBlobFeatureParams bfParams)
+                            {
+                                using Mat srcBgr = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+                                using Mat gray = new Mat();
+                                Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+                                _destImage = srcBgr.Clone();
+
+                                var sw = System.Diagnostics.Stopwatch.StartNew();
+                                if (bfParams.Mode == BlobFeatureModeOption.SimpleBlob_AllFiltered)
+                                {
+                                    var bp = new SimpleBlobDetector.Params
+                                    {
+                                        MinThreshold = 20,
+                                        MaxThreshold = 220,
+                                        ThresholdStep = 10,
+                                        FilterByColor = true,
+                                        BlobColor = 0, // 어두운 블롭 검출
+                                        FilterByArea = true,
+                                        MinArea = bfParams.MinArea,
+                                        MaxArea = 50000,
+                                        FilterByCircularity = bfParams.MinCircularity > 0.01f,
+                                        MinCircularity = bfParams.MinCircularity,
+                                        FilterByConvexity = bfParams.MinConvexity > 0.01f,
+                                        MinConvexity = bfParams.MinConvexity,
+                                        FilterByInertia = bfParams.MinInertiaRatio > 0.01f,
+                                        MinInertiaRatio = bfParams.MinInertiaRatio
+                                    };
+                                    using var detector = SimpleBlobDetector.Create(bp);
+                                    KeyPoint[] kps = detector.Detect(gray);
+                                    sw.Stop();
+
+                                    Cv2.DrawKeypoints(srcBgr, kps, _destImage, new Scalar(30, 220, 60), DrawMatchesFlags.DrawRichKeypoints);
+                                    int idx = 1;
+                                    foreach (var kp in kps)
+                                    {
+                                        Cv2.Circle(_destImage, new OpenCvSharp.Point((int)kp.Pt.X, (int)kp.Pt.Y), 3, new Scalar(0, 80, 255), -1, LineTypes.AntiAlias);
+                                        Cv2.PutText(_destImage, $"#{idx++} D={kp.Size:F1}", new OpenCvSharp.Point((int)kp.Pt.X - 24, (int)(kp.Pt.Y - kp.Size * 0.5f - 6)), HersheyFonts.HersheySimplex, 0.42, new Scalar(0, 140, 255), 1, LineTypes.AntiAlias);
+                                    }
+                                    resultMessage += $": SimpleBlobDetector Found={kps.Length} Blobs (Circ>={bfParams.MinCircularity:F2}, Conv>={bfParams.MinConvexity:F2}, Iner>={bfParams.MinInertiaRatio:F2}, {sw.Elapsed.TotalMilliseconds:F1}ms)";
+                                }
+                                else if (bfParams.Mode == BlobFeatureModeOption.GFTTDetector_Corners)
+                                {
+                                    using var gftt = GFTTDetector.Create(maxCorners: bfParams.MaxCorners, qualityLevel: 0.02, minDistance: 10, blockSize: 5);
+                                    KeyPoint[] kps = gftt.Detect(gray);
+                                    sw.Stop();
+                                    Cv2.DrawKeypoints(srcBgr, kps, _destImage, new Scalar(255, 160, 0), DrawMatchesFlags.Default);
+                                    resultMessage += $": GFTTDetector (Feature2D) Detected={kps.Length} Corners ({sw.Elapsed.TotalMilliseconds:F1}ms)";
+                                }
+                                else
+                                {
+                                    using var akaze = AKAZE.Create();
+                                    using Mat desc = new Mat();
+                                    akaze.DetectAndCompute(gray, null, out KeyPoint[] kps, desc);
+                                    sw.Stop();
+                                    Cv2.DrawKeypoints(srcBgr, kps, _destImage, new Scalar(220, 80, 255), DrawMatchesFlags.DrawRichKeypoints);
+                                    resultMessage += $": AKAZE (Patent-Free SURF Alt) Keypoints={kps.Length}, Desc={desc.Rows}x{desc.Cols} ({sw.Elapsed.TotalMilliseconds:F1}ms)";
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

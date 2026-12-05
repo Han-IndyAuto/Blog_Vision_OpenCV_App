@@ -2285,6 +2285,44 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- SimpleBlobDetector & GFTT / AKAZE 템플릿 (#62) -->
+        <DataTemplate DataType="{x:Type local:SimpleBlobFeatureParams}">
+            <StackPanel>
+                <TextBlock Text="SimpleBlobDetector &amp; GFTT / AKAZE" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Detector Mode (검출기 선택)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding ModeSource}" SelectedItem="{Binding Mode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Min Area / Min Circularity" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="46"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="20" Maximum="2000" Value="{Binding MinArea}" VerticalAlignment="Center" TickFrequency="20" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding MinArea, StringFormat=F0}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="0.0" Maximum="0.95" Value="{Binding MinCircularity}" VerticalAlignment="Center" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding MinCircularity, StringFormat=F2}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Min Convexity / Min Inertia Ratio" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0.0" Maximum="0.95" Value="{Binding MinConvexity}" VerticalAlignment="Center" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding MinConvexity, StringFormat=F2}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="0.0" Maximum="0.95" Value="{Binding MinInertiaRatio}" VerticalAlignment="Center" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding MinInertiaRatio, StringFormat=F2}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

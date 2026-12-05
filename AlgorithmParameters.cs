@@ -3090,4 +3090,36 @@ namespace Vision_OpenCV_App
         public List<ImageHashModeOption> ModeSource { get; } = Enum.GetValues(typeof(ImageHashModeOption)).Cast<ImageHashModeOption>().ToList();
     }
 
+    // SimpleBlobDetector & GFTTDetector / AKAZE 특징 검출 심화: 모드 열거형 (#62)
+    public enum BlobFeatureModeOption
+    {
+        SimpleBlob_AllFiltered, // SimpleBlobDetector (면적·원형도·볼록성·관성비 다중 임계값 필터)
+        GFTTDetector_Corners,   // Feature2D 인터페이스 기반 GFTTDetector (Shi-Tomasi)
+        AKAZE_SurfAlternative   // 특허 무료 SURF 고속 대안 AKAZE 비선형 스케일 공간 검출기
+    }
+
+    // SimpleBlobDetector & GFTT / AKAZE 파라미터 클래스 (#62)
+    public class SimpleBlobFeatureParams : AlgorithmParameters
+    {
+        private BlobFeatureModeOption _mode = BlobFeatureModeOption.SimpleBlob_AllFiltered;
+        public BlobFeatureModeOption Mode { get => _mode; set { if (_mode == value) return; _mode = value; OnPropertyChanged(); } }
+
+        private float _minArea = 150.0f;
+        public float MinArea { get => _minArea; set { _minArea = Math.Clamp(value, 20.0f, 5000.0f); OnPropertyChanged(); } }
+
+        private float _minCircularity = 0.75f;
+        public float MinCircularity { get => _minCircularity; set { _minCircularity = (float)Math.Round(Math.Clamp(value, 0.0f, 0.99f), 2); OnPropertyChanged(); } }
+
+        private float _minConvexity = 0.85f;
+        public float MinConvexity { get => _minConvexity; set { _minConvexity = (float)Math.Round(Math.Clamp(value, 0.0f, 0.99f), 2); OnPropertyChanged(); } }
+
+        private float _minInertiaRatio = 0.60f;
+        public float MinInertiaRatio { get => _minInertiaRatio; set { _minInertiaRatio = (float)Math.Round(Math.Clamp(value, 0.0f, 0.99f), 2); OnPropertyChanged(); } }
+
+        private int _maxCorners = 120;
+        public int MaxCorners { get => _maxCorners; set { _maxCorners = Math.Clamp(value, 20, 500); OnPropertyChanged(); } }
+
+        public List<BlobFeatureModeOption> ModeSource { get; } = Enum.GetValues(typeof(BlobFeatureModeOption)).Cast<BlobFeatureModeOption>().ToList();
+    }
+
 }
