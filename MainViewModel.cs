@@ -190,6 +190,7 @@ namespace Vision_OpenCV_App
                 "DFT Frequency Filtering",
                 "Image Inpainting (Telea / NS)",
                 "Non-Local Means Denoising",
+                "1D Edge Caliper Metrology",
 
             };
         }
@@ -377,6 +378,10 @@ namespace Vision_OpenCV_App
 
                 case "Non-Local Means Denoising":
                     CurrentParameters = new NonLocalMeansParams();
+                    break;
+
+                case "1D Edge Caliper Metrology":
+                    CurrentParameters = new EdgeCaliperParams();
                     break;
 
                 default:

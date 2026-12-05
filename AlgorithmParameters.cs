@@ -2979,4 +2979,41 @@ namespace Vision_OpenCV_App
         public List<NlmModeOption> ModeSource { get; } = Enum.GetValues(typeof(NlmModeOption)).Cast<NlmModeOption>().ToList();
     }
 
+    // 1D 엣지 캘리퍼 정밀 측정 (Edge Caliper Metrology): 극성 선택 열거형 (#59)
+    public enum CaliperPolarityOption
+    {
+        AllPairs_WidthAndPitch, // 하강-상승 엣지 쌍으로 핀 폭(Width) 및 피치(Pitch) 계측
+        RisingEdgesOnly,        // Dark -> Light 상승 엣지 (+dI/dx) 단독 검출
+        FallingEdgesOnly        // Light -> Dark 하강 엣지 (-dI/dx) 단독 검출
+    }
+
+    // 1D 엣지 캘리퍼와 서브픽셀 정밀 치수 측정 파라미터 클래스 (#59)
+    public class EdgeCaliperParams : AlgorithmParameters
+    {
+        private CaliperPolarityOption _polarity = CaliperPolarityOption.AllPairs_WidthAndPitch;
+        public CaliperPolarityOption Polarity { get => _polarity; set { if (_polarity == value) return; _polarity = value; OnPropertyChanged(); } }
+
+        // 측정 캘리퍼 밴드 수직 중심 위치 (%)
+        private int _roiYPercent = 38;
+        public int RoiYPercent { get => _roiYPercent; set { _roiYPercent = Math.Clamp(value, 10, 85); OnPropertyChanged(); } }
+
+        // 프로젝션 적분 밴드 높이 (px)
+        private int _roiHeight = 60;
+        public int RoiHeight { get => _roiHeight; set { _roiHeight = Math.Clamp(value, 10, 150); OnPropertyChanged(); } }
+
+        // 1차 미분 엣지 판정 임계값
+        private double _derivativeThreshold = 18.0;
+        public double DerivativeThreshold { get => _derivativeThreshold; set { _derivativeThreshold = Math.Round(Math.Clamp(value, 5.0, 90.0), 1); OnPropertyChanged(); } }
+
+        // 1D 프로파일 가우시안 스무딩 시그마
+        private double _smoothSigma = 1.2;
+        public double SmoothSigma { get => _smoothSigma; set { _smoothSigma = Math.Round(Math.Clamp(value, 0.0, 4.0), 1); OnPropertyChanged(); } }
+
+        // 하단 1D 휘도·미분 파형 그래프 표시 여부
+        private bool _showProfileGraph = true;
+        public bool ShowProfileGraph { get => _showProfileGraph; set { if (_showProfileGraph == value) return; _showProfileGraph = value; OnPropertyChanged(); } }
+
+        public List<CaliperPolarityOption> PolaritySource { get; } = Enum.GetValues(typeof(CaliperPolarityOption)).Cast<CaliperPolarityOption>().ToList();
+    }
+
 }

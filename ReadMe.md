@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Thirteenth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #59 적용.
+- Part E 네 번째 단계로 1D 엣지 캘리퍼와 서브픽셀 정밀 치수 측정(1D Edge Caliper Metrology) 구현.
+- `Cv2.Reduce()` 1D 프로젝션 프로파일, 1차 미분 극값 탐색, 3점 포물선 서브픽셀 보간(`0.01 px`) 및 핀 폭(Width)·피치(Pitch)·오실로스코프 파형 오버레이 기능 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Twelfth Commit)
 **작성자:** indy  
 **검토자:** indy

@@ -3584,6 +3584,155 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "1D Edge Caliper Metrology":
+                        {
+                            if (parameters is EdgeCaliperParams calParams)
+                            {
+                                using Mat srcBgr = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+                                using Mat gray = new Mat();
+                                Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+
+                                int w = gray.Width;
+                                int h = gray.Height;
+                                int bandH = Math.Min(calParams.RoiHeight, h - 4);
+                                int centerY = (int)(h * calParams.RoiYPercent / 100.0);
+                                int y0 = Math.Clamp(centerY - bandH / 2, 0, h - bandH);
+                                var roiRect = new OpenCvSharp.Rect(0, y0, w, bandH);
+
+                                using Mat band = new Mat(gray, roiRect);
+                                using Mat profileMat = new Mat();
+                                // 2D ROI 밴드를 수직 평균(Reduce)하여 노이즈가 억제된 1D 휘도 프로파일 생성
+                                Cv2.Reduce(band, profileMat, ReduceDimension.Row, ReduceTypes.Avg, (int)MatType.CV_64FC1);
+
+                                if (calParams.SmoothSigma > 0.05)
+                                {
+                                    int ksize = Math.Max(3, (int)(calParams.SmoothSigma * 4) | 1);
+                                    Cv2.GaussianBlur(profileMat, profileMat, new OpenCvSharp.Size(ksize, 1), calParams.SmoothSigma);
+                                }
+
+                                double[] prof = new double[w];
+                                double[] deriv = new double[w];
+                                for (int x = 0; x < w; x++) prof[x] = profileMat.At<double>(0, x);
+                                for (int x = 1; x < w - 1; x++) deriv[x] = (prof[x + 1] - prof[x - 1]) * 0.5;
+
+                                // 국소 극값 + 3점 포물선 보간(Parabolic Sub-pixel Interpolation)
+                                var edges = new List<(double X, bool IsRising, double Strength)>();
+                                double thr = calParams.DerivativeThreshold;
+                                for (int x = 3; x < w - 3; x++)
+                                {
+                                    double g = deriv[x];
+                                    if (Math.Abs(g) < thr) continue;
+                                    bool isPos = g > 0;
+                                    bool isPeak = true;
+                                    for (int k = -3; k <= 3; k++)
+                                    {
+                                        if (k == 0) continue;
+                                        if (isPos ? (deriv[x + k] > g || (k < 0 && deriv[x + k] == g)) : (deriv[x + k] < g || (k < 0 && deriv[x + k] == g)))
+                                        {
+                                            isPeak = false;
+                                            break;
+                                        }
+                                    }
+                                    if (!isPeak) continue;
+
+                                    // 3점 포물선 꼭짓점 서브픽셀 오프셋
+                                    double denom = deriv[x - 1] - 2.0 * deriv[x] + deriv[x + 1];
+                                    double delta = Math.Abs(denom) > 1e-6 ? 0.5 * (deriv[x - 1] - deriv[x + 1]) / denom : 0.0;
+                                    delta = Math.Clamp(delta, -0.5, 0.5);
+                                    double xSub = x + delta;
+
+                                    if (calParams.Polarity == CaliperPolarityOption.RisingEdgesOnly && !isPos) continue;
+                                    if (calParams.Polarity == CaliperPolarityOption.FallingEdgesOnly && isPos) continue;
+                                    edges.Add((xSub, isPos, g));
+                                }
+
+                                _destImage = srcBgr.Clone();
+                                // 캘리퍼 측정 밴드 시각화
+                                Cv2.Rectangle(_destImage, roiRect, new Scalar(255, 220, 0), 2);
+                                Cv2.Line(_destImage, new OpenCvSharp.Point(0, y0 + bandH / 2), new OpenCvSharp.Point(w - 1, y0 + bandH / 2), new Scalar(255, 220, 0), 1, LineTypes.AntiAlias);
+
+                                // 엣지 틱 마크 그리기 (하강=빨강, 상승=초록)
+                                foreach (var e in edges)
+                                {
+                                    int ix = (int)Math.Round(e.X);
+                                    Scalar col = e.IsRising ? new Scalar(40, 230, 60) : new Scalar(40, 60, 255);
+                                    Cv2.Line(_destImage, new OpenCvSharp.Point(ix, y0 - 8), new OpenCvSharp.Point(ix, y0 + bandH + 8), col, 2, LineTypes.AntiAlias);
+                                    Cv2.Circle(_destImage, new OpenCvSharp.Point(ix, y0 + bandH / 2), 4, col, -1, LineTypes.AntiAlias);
+                                }
+
+                                // 폭(Width: Falling -> Rising 어두운 핀) 및 중심 피치(Pitch) 계측
+                                var widths = new List<double>();
+                                var centers = new List<double>();
+                                if (calParams.Polarity == CaliperPolarityOption.AllPairs_WidthAndPitch)
+                                {
+                                    for (int i = 0; i < edges.Count - 1; i++)
+                                    {
+                                        if (!edges[i].IsRising && edges[i + 1].IsRising)
+                                        {
+                                            double x1 = edges[i].X;
+                                            double x2 = edges[i + 1].X;
+                                            double widthPx = x2 - x1;
+                                            double cx = (x1 + x2) * 0.5;
+                                            widths.Add(widthPx);
+                                            centers.Add(cx);
+
+                                            Cv2.ArrowedLine(_destImage, new OpenCvSharp.Point((int)x1, y0 - 16), new OpenCvSharp.Point((int)x2, y0 - 16), new Scalar(0, 255, 255), 1, LineTypes.AntiAlias, 0, 0.15);
+                                            Cv2.PutText(_destImage, $"W={widthPx:F2}", new OpenCvSharp.Point((int)cx - 28, y0 - 24), HersheyFonts.HersheySimplex, 0.42, new Scalar(0, 255, 255), 1, LineTypes.AntiAlias);
+                                        }
+                                    }
+
+                                    for (int i = 0; i < centers.Count - 1; i++)
+                                    {
+                                        double pitchPx = centers[i + 1] - centers[i];
+                                        int py = y0 + bandH + 24;
+                                        Cv2.Line(_destImage, new OpenCvSharp.Point((int)centers[i], py), new OpenCvSharp.Point((int)centers[i + 1], py), new Scalar(255, 180, 80), 1, LineTypes.AntiAlias);
+                                        Cv2.PutText(_destImage, $"P={pitchPx:F2}", new OpenCvSharp.Point((int)((centers[i] + centers[i + 1]) * 0.5) - 28, py + 15), HersheyFonts.HersheySimplex, 0.38, new Scalar(255, 200, 100), 1, LineTypes.AntiAlias);
+                                    }
+                                }
+
+                                // 하단 1D 휘도 및 미분 프로파일 오실로스코프 그래프 오버레이
+                                if (calParams.ShowProfileGraph && h >= 200)
+                                {
+                                    int gh = 115;
+                                    int gy0 = h - gh;
+                                    using Mat panel = new Mat(_destImage, new OpenCvSharp.Rect(0, gy0, w, gh));
+                                    using Mat darkBg = new Mat(panel.Size(), panel.Type(), new Scalar(18, 22, 28));
+                                    Cv2.AddWeighted(panel, 0.25, darkBg, 0.75, 0, panel);
+                                    Cv2.Line(_destImage, new OpenCvSharp.Point(0, gy0), new OpenCvSharp.Point(w - 1, gy0), new Scalar(120, 140, 160), 1);
+
+                                    int zeroY = gy0 + gh / 2;
+                                    Cv2.Line(_destImage, new OpenCvSharp.Point(0, zeroY), new OpenCvSharp.Point(w - 1, zeroY), new Scalar(70, 75, 85), 1);
+
+                                    for (int x = 1; x < w; x++)
+                                    {
+                                        int iy1 = gy0 + gh - 8 - (int)(prof[x - 1] / 255.0 * (gh - 18));
+                                        int iy2 = gy0 + gh - 8 - (int)(prof[x] / 255.0 * (gh - 18));
+                                        Cv2.Line(_destImage, new OpenCvSharp.Point(x - 1, iy1), new OpenCvSharp.Point(x, iy2), new Scalar(230, 230, 230), 1, LineTypes.AntiAlias);
+
+                                        int dy1 = Math.Clamp(zeroY - (int)(deriv[x - 1] * 0.8), gy0 + 4, h - 4);
+                                        int dy2 = Math.Clamp(zeroY - (int)(deriv[x] * 0.8), gy0 + 4, h - 4);
+                                        Cv2.Line(_destImage, new OpenCvSharp.Point(x - 1, dy1), new OpenCvSharp.Point(x, dy2), new Scalar(60, 220, 255), 1, LineTypes.AntiAlias);
+                                    }
+                                    Cv2.PutText(_destImage, "1D Profile: White=Intensity I(x), Cyan=1st Deriv dI/dx", new OpenCvSharp.Point(10, gy0 + 16), HersheyFonts.HersheySimplex, 0.42, new Scalar(200, 220, 240), 1, LineTypes.AntiAlias);
+                                }
+
+                                if (widths.Count > 0)
+                                {
+                                    double avgW = widths.Average();
+                                    double minW = widths.Min();
+                                    double avgP = centers.Count > 1 ? Enumerable.Range(0, centers.Count - 1).Select(i => centers[i + 1] - centers[i]).Average() : 0;
+                                    resultMessage += $": 1D Caliper ({widths.Count} Pins) AvgW={avgW:F2}px, MinW={minW:F2}px, AvgPitch={avgP:F2}px";
+                                }
+                                else
+                                {
+                                    resultMessage += $": 1D Caliper ({calParams.Polarity}) Detected={edges.Count} Sub-pixel Edges";
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

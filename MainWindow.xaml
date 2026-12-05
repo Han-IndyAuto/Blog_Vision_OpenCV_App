@@ -2179,6 +2179,46 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 1D 엣지 캘리퍼 정밀 측정 (1D Edge Caliper Metrology) 템플릿 (#59) -->
+        <DataTemplate DataType="{x:Type local:EdgeCaliperParams}">
+            <StackPanel>
+                <TextBlock Text="1D Edge Caliper (Sub-pixel Metrology)" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Edge Polarity / Mode (엣지 극성 모드)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding PolaritySource}" SelectedItem="{Binding Polarity}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Caliper ROI Y% / Band Height(px)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="38"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="38"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="10" Maximum="85" Value="{Binding RoiYPercent}" VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding RoiYPercent}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="10" Maximum="150" Value="{Binding RoiHeight}" VerticalAlignment="Center" TickFrequency="5" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding RoiHeight}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Derivative Thr / Smooth Sigma" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="5" Maximum="90" Value="{Binding DerivativeThreshold}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding DerivativeThreshold, StringFormat=F1}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="0" Maximum="4" Value="{Binding SmoothSigma}" VerticalAlignment="Center" TickFrequency="0.2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding SmoothSigma, StringFormat=F1}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <CheckBox Content="Show 1D Intensity &amp; Derivative Graph" IsChecked="{Binding ShowProfileGraph}" Margin="0,8,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"
