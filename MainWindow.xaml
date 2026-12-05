@@ -2141,6 +2141,44 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 비국소 평균 노이즈 제거 (Non-Local Means Denoising) 템플릿 (#58) -->
+        <DataTemplate DataType="{x:Type local:NonLocalMeansParams}">
+            <StackPanel>
+                <TextBlock Text="Non-Local Means Denoising" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Denoising Mode (알고리즘 모드)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding ModeSource}" SelectedItem="{Binding Mode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Filter Strength h / hColor (노이즈 제거 강도)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="1" Maximum="30" Value="{Binding H}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding H, StringFormat=F1}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="1" Maximum="30" Value="{Binding HColor}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding HColor, StringFormat=F1}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Template / Search Window (패치·탐색 크기)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="36"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="36"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="3" Maximum="11" Value="{Binding TemplateWindowSize}" VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding TemplateWindowSize}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="7" Maximum="31" Value="{Binding SearchWindowSize}" VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding SearchWindowSize}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

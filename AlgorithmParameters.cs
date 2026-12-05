@@ -2926,4 +2926,57 @@ namespace Vision_OpenCV_App
         public List<InpaintAlgorithmOption> AlgorithmSource { get; } = Enum.GetValues(typeof(InpaintAlgorithmOption)).Cast<InpaintAlgorithmOption>().ToList();
     }
 
+    // 비국소 평균 노이즈 제거 (Non-Local Means Denoising): 모드 열거형 (#58)
+    public enum NlmModeOption
+    {
+        FastNlMeansColored,  // 컬러 영상 NLM (휘도 h + 색차 hColor 독립 제어)
+        FastNlMeansGray,     // 그레이스케일 NLM (단일 채널 패치 유사도)
+        GaussianComparison   // 일반 Gaussian Blur 비교 (엣지 뭉개짐 대조용)
+    }
+
+    // 비국소 평균 노이즈 제거 (Non-Local Means Denoising) 파라미터 클래스 (#58)
+    public class NonLocalMeansParams : AlgorithmParameters
+    {
+        private NlmModeOption _mode = NlmModeOption.FastNlMeansColored;
+        public NlmModeOption Mode { get => _mode; set { if (_mode == value) return; _mode = value; OnPropertyChanged(); } }
+
+        // 휘도(Luminance) 노이즈 제거 강도 h
+        private float _h = 10.0f;
+        public float H { get => _h; set { _h = (float)Math.Round(Math.Clamp(value, 1.0f, 30.0f), 1); OnPropertyChanged(); } }
+
+        // 색차(Color) 노이즈 제거 강도 hColor
+        private float _hColor = 10.0f;
+        public float HColor { get => _hColor; set { _hColor = (float)Math.Round(Math.Clamp(value, 1.0f, 30.0f), 1); OnPropertyChanged(); } }
+
+        // 패치 비교 윈도우 크기 (홀수, 기본 7)
+        private int _templateWindowSize = 7;
+        public int TemplateWindowSize
+        {
+            get => _templateWindowSize;
+            set
+            {
+                int v = Math.Clamp(value, 3, 11);
+                if (v % 2 == 0) v++;
+                _templateWindowSize = v;
+                OnPropertyChanged();
+            }
+        }
+
+        // 유사 패치 탐색 반경 윈도우 크기 (홀수, 기본 21)
+        private int _searchWindowSize = 21;
+        public int SearchWindowSize
+        {
+            get => _searchWindowSize;
+            set
+            {
+                int v = Math.Clamp(value, 7, 31);
+                if (v % 2 == 0) v++;
+                _searchWindowSize = v;
+                OnPropertyChanged();
+            }
+        }
+
+        public List<NlmModeOption> ModeSource { get; } = Enum.GetValues(typeof(NlmModeOption)).Cast<NlmModeOption>().ToList();
+    }
+
 }

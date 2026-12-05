@@ -3544,6 +3544,46 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Non-Local Means Denoising":
+                        {
+                            if (parameters is NonLocalMeansParams nlmParams)
+                            {
+                                using Mat srcBgr = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+
+                                _destImage = new Mat();
+                                var sw = System.Diagnostics.Stopwatch.StartNew();
+
+                                if (nlmParams.Mode == NlmModeOption.GaussianComparison)
+                                {
+                                    Cv2.GaussianBlur(srcBgr, _destImage, new OpenCvSharp.Size(7, 7), 1.8);
+                                    sw.Stop();
+                                    double psnr = Cv2.PSNR(srcBgr, _destImage);
+                                    resultMessage += $": GaussianBlur 7x7 Comparison ({sw.Elapsed.TotalMilliseconds:F1}ms) Diff-PSNR={psnr:F2}dB";
+                                }
+                                else if (nlmParams.Mode == NlmModeOption.FastNlMeansGray)
+                                {
+                                    using Mat gray = new Mat();
+                                    using Mat denoised = new Mat();
+                                    Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+                                    Cv2.FastNlMeansDenoising(gray, denoised, nlmParams.H, nlmParams.TemplateWindowSize, nlmParams.SearchWindowSize);
+                                    sw.Stop();
+                                    Cv2.CvtColor(denoised, _destImage, ColorConversionCodes.GRAY2BGR);
+                                    double psnr = Cv2.PSNR(gray, denoised);
+                                    resultMessage += $": NLM Gray (h={nlmParams.H:F1}, T={nlmParams.TemplateWindowSize}, S={nlmParams.SearchWindowSize}, {sw.Elapsed.TotalMilliseconds:F1}ms) Diff-PSNR={psnr:F2}dB";
+                                }
+                                else
+                                {
+                                    Cv2.FastNlMeansDenoisingColored(srcBgr, _destImage, nlmParams.H, nlmParams.HColor, nlmParams.TemplateWindowSize, nlmParams.SearchWindowSize);
+                                    sw.Stop();
+                                    double psnr = Cv2.PSNR(srcBgr, _destImage);
+                                    resultMessage += $": NLM Colored (h={nlmParams.H:F1}, hc={nlmParams.HColor:F1}, T={nlmParams.TemplateWindowSize}, S={nlmParams.SearchWindowSize}, {sw.Elapsed.TotalMilliseconds:F1}ms) Diff-PSNR={psnr:F2}dB";
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

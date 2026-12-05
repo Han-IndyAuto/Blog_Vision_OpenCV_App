@@ -189,6 +189,7 @@ namespace Vision_OpenCV_App
                 "Homography GMF (RANSAC)",
                 "DFT Frequency Filtering",
                 "Image Inpainting (Telea / NS)",
+                "Non-Local Means Denoising",
 
             };
         }
@@ -372,6 +373,10 @@ namespace Vision_OpenCV_App
 
                 case "Image Inpainting (Telea / NS)":
                     CurrentParameters = new InpaintingParams();
+                    break;
+
+                case "Non-Local Means Denoising":
+                    CurrentParameters = new NonLocalMeansParams();
                     break;
 
                 default:

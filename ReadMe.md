@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Twelfth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #58 적용.
+- Part E 세 번째 단계로 비국소 평균 노이즈 제거(Non-Local Means Denoising) 구현.
+- `Cv2.FastNlMeansDenoisingColored()`, `Cv2.FastNlMeansDenoising()`과 일반 `Cv2.GaussianBlur()` 비교 기능 및 PSNR/처리시간 계측 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Eleventh Commit)
 **작성자:** indy  
 **검토자:** indy
