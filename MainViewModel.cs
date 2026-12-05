@@ -187,6 +187,7 @@ namespace Vision_OpenCV_App
                 "Keypoints (SIFT / ORB / FAST)",
                 "Feature Matching (Ratio Test)",
                 "Homography GMF (RANSAC)",
+                "DFT Frequency Filtering",
 
             };
         }
@@ -362,6 +363,10 @@ namespace Vision_OpenCV_App
 
                 case "Homography GMF (RANSAC)":
                     CurrentParameters = new HomographyGmfParams();
+                    break;
+
+                case "DFT Frequency Filtering":
+                    CurrentParameters = new DftFilterParams();
                     break;
 
                 default:

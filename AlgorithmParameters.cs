@@ -2876,4 +2876,28 @@ namespace Vision_OpenCV_App
         public List<GmfDisplayMode> DisplayModeSource { get; } = Enum.GetValues(typeof(GmfDisplayMode)).Cast<GmfDisplayMode>().ToList();
     }
 
+    // 푸리에 변환(DFT) 및 주파수 도메인 필터링: 모드 열거형 (#56)
+    public enum DftFilterMode
+    {
+        MagnitudeSpectrum, // FFT Shift 로그 크기 스펙트럼 시각화
+        LowPassFilter,     // 저주파 통과 (블러링/평탄화)
+        HighPassFilter,    // 고주파 통과 (엣지/디테일 강조)
+        BandStopNotch      // 대역 저지 필터 (주기적 줄무늬·모아레 노이즈 제거)
+    }
+
+    // 푸리에 변환(DFT)과 주파수 도메인 필터링 파라미터 클래스 (#56)
+    public class DftFilterParams : AlgorithmParameters
+    {
+        private DftFilterMode _filterMode = DftFilterMode.BandStopNotch;
+        public DftFilterMode FilterMode { get => _filterMode; set { if (_filterMode == value) return; _filterMode = value; OnPropertyChanged(); } }
+
+        private int _cutoffRadius = 45;
+        public int CutoffRadius { get => _cutoffRadius; set { _cutoffRadius = Math.Clamp(value, 5, 180); OnPropertyChanged(); } }
+
+        private int _bandWidth = 20;
+        public int BandWidth { get => _bandWidth; set { _bandWidth = Math.Clamp(value, 4, 60); OnPropertyChanged(); } }
+
+        public List<DftFilterMode> FilterModeSource { get; } = Enum.GetValues(typeof(DftFilterMode)).Cast<DftFilterMode>().ToList();
+    }
+
 }

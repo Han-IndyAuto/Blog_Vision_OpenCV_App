@@ -3400,6 +3400,107 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "DFT Frequency Filtering":
+                        if (parameters is DftFilterParams dftParams)
+                        {
+                            using (Mat gray = new Mat())
+                            {
+                                if (_srcImage.Channels() == 3)
+                                    Cv2.CvtColor(_srcImage, gray, ColorConversionCodes.BGR2GRAY);
+                                else
+                                    _srcImage.CopyTo(gray);
+
+                                int optRows = Cv2.GetOptimalDFTSize(gray.Rows);
+                                int optCols = Cv2.GetOptimalDFTSize(gray.Cols);
+                                using Mat padded = new Mat();
+                                Cv2.CopyMakeBorder(gray, padded, 0, optRows - gray.Rows, 0, optCols - gray.Cols, BorderTypes.Constant, Scalar.All(0));
+
+                                using Mat floatImg = new Mat();
+                                padded.ConvertTo(floatImg, MatType.CV_32FC1);
+                                using Mat zeros = Mat.Zeros(padded.Size(), MatType.CV_32FC1);
+                                using Mat complexI = new Mat();
+                                Cv2.Merge(new[] { floatImg, zeros }, complexI);
+
+                                Cv2.Dft(complexI, complexI);
+
+                                // 4사분면 시프트(FFT Shift) 헬퍼
+                                void FftShift(Mat m)
+                                {
+                                    int cx = m.Cols / 2, cy = m.Rows / 2;
+                                    using Mat q0 = new Mat(m, new OpenCvSharp.Rect(0, 0, cx, cy));
+                                    using Mat q1 = new Mat(m, new OpenCvSharp.Rect(cx, 0, cx, cy));
+                                    using Mat q2 = new Mat(m, new OpenCvSharp.Rect(0, cy, cx, cy));
+                                    using Mat q3 = new Mat(m, new OpenCvSharp.Rect(cx, cy, cx, cy));
+                                    using Mat tmp = new Mat();
+                                    q0.CopyTo(tmp); q3.CopyTo(q0); tmp.CopyTo(q3);
+                                    q1.CopyTo(tmp); q2.CopyTo(q1); tmp.CopyTo(q2);
+                                }
+
+                                FftShift(complexI);
+
+                                if (dftParams.FilterMode == DftFilterMode.MagnitudeSpectrum)
+                                {
+                                    Mat[] planes = Cv2.Split(complexI);
+                                    using Mat mag = new Mat();
+                                    Cv2.Magnitude(planes[0], planes[1], mag);
+                                    Cv2.Add(mag, Scalar.All(1.0), mag);
+                                    Cv2.Log(mag, mag);
+                                    Cv2.Normalize(mag, mag, 0, 255, NormTypes.MinMax);
+                                    using Mat mag8u = new Mat();
+                                    mag.ConvertTo(mag8u, MatType.CV_8UC1);
+                                    _destImage = new Mat();
+                                    Cv2.ApplyColorMap(mag8u, _destImage, ColormapTypes.Inferno);
+                                    foreach (var pl in planes) pl.Dispose();
+                                    resultMessage += $": DFT Magnitude Spectrum ({optCols}x{optRows} optimal size)";
+                                }
+                                else
+                                {
+                                    // 주파수 마스크 생성 (2채널 CV_32FC2)
+                                    using Mat mask1c = new Mat(complexI.Size(), MatType.CV_32FC1,
+                                        dftParams.FilterMode == DftFilterMode.BandStopNotch ? Scalar.All(1.0) : Scalar.All(0.0));
+                                    var center = new OpenCvSharp.Point(complexI.Cols / 2, complexI.Rows / 2);
+
+                                    if (dftParams.FilterMode == DftFilterMode.LowPassFilter)
+                                    {
+                                        Cv2.Circle(mask1c, center, dftParams.CutoffRadius, Scalar.All(1.0), -1);
+                                    }
+                                    else if (dftParams.FilterMode == DftFilterMode.HighPassFilter)
+                                    {
+                                        mask1c.SetTo(Scalar.All(1.0));
+                                        Cv2.Circle(mask1c, center, dftParams.CutoffRadius, Scalar.All(0.0), -1);
+                                    }
+                                    else
+                                    {
+                                        // Band-Stop Ring: 중심에서 CutoffRadius ± BandWidth/2 구간 차단
+                                        Cv2.Circle(mask1c, center, dftParams.CutoffRadius, Scalar.All(0.0), dftParams.BandWidth);
+                                    }
+
+                                    using Mat mask2c = new Mat();
+                                    Cv2.Merge(new[] { mask1c, mask1c }, mask2c);
+                                    Cv2.Multiply(complexI, mask2c, complexI);
+
+                                    FftShift(complexI);
+                                    using Mat inv = new Mat();
+                                    Cv2.Idft(complexI, inv, DftFlags.Scale | DftFlags.RealOutput);
+                                    using Mat cropped = new Mat(inv, new OpenCvSharp.Rect(0, 0, gray.Cols, gray.Rows));
+                                    using Mat out8u = new Mat();
+                                    if (dftParams.FilterMode == DftFilterMode.HighPassFilter)
+                                    {
+                                        Cv2.Normalize(cropped, cropped, 0, 255, NormTypes.MinMax);
+                                        cropped.ConvertTo(out8u, MatType.CV_8UC1);
+                                    }
+                                    else
+                                    {
+                                        cropped.ConvertTo(out8u, MatType.CV_8UC1);
+                                    }
+                                    _destImage = new Mat();
+                                    Cv2.CvtColor(out8u, _destImage, ColorConversionCodes.GRAY2BGR);
+                                    resultMessage += $": DFT {dftParams.FilterMode} (R={dftParams.CutoffRadius}, W={dftParams.BandWidth})";
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 
