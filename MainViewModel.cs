@@ -191,6 +191,7 @@ namespace Vision_OpenCV_App
                 "Image Inpainting (Telea / NS)",
                 "Non-Local Means Denoising",
                 "1D Edge Caliper Metrology",
+                "QR & Barcode Detection",
 
             };
         }
@@ -382,6 +383,10 @@ namespace Vision_OpenCV_App
 
                 case "1D Edge Caliper Metrology":
                     CurrentParameters = new EdgeCaliperParams();
+                    break;
+
+                case "QR & Barcode Detection":
+                    CurrentParameters = new QrBarcodeParams();
                     break;
 
                 default:

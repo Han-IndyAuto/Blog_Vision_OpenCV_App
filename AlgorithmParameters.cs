@@ -3016,4 +3016,45 @@ namespace Vision_OpenCV_App
         public List<CaliperPolarityOption> PolaritySource { get; } = Enum.GetValues(typeof(CaliperPolarityOption)).Cast<CaliperPolarityOption>().ToList();
     }
 
+    // QR 코드 및 1D 바코드 검출·디코딩 (QR & Barcode Detection): 모드 열거형 (#60)
+    public enum QrBarcodeModeOption
+    {
+        QrAndBarcodeCombined, // QR 코드 디코딩 + 모폴로지 1D 바코드 영역 통합 검출
+        QrCodeOnly,           // OpenCV QRCodeDetector 단독 디코딩 및 정면 보정 PIP
+        BarcodeRegionOnly     // Scharr 기울기 차분 + 수평 모폴로지 닫힘 기반 1D 바코드 검출
+    }
+
+    // QR 코드 및 1D 바코드 검출·디코딩 파라미터 클래스 (#60)
+    public class QrBarcodeParams : AlgorithmParameters
+    {
+        private QrBarcodeModeOption _mode = QrBarcodeModeOption.QrAndBarcodeCombined;
+        public QrBarcodeModeOption Mode { get => _mode; set { if (_mode == value) return; _mode = value; OnPropertyChanged(); } }
+
+        // 1D 바코드 수평 막대 병합용 모폴로지 커널 폭 (홀수)
+        private int _barcodeKernelWidth = 25;
+        public int BarcodeKernelWidth
+        {
+            get => _barcodeKernelWidth;
+            set { int v = Math.Clamp(value, 11, 45); if (v % 2 == 0) v++; _barcodeKernelWidth = v; OnPropertyChanged(); }
+        }
+
+        // 1D 바코드 모폴로지 커널 높이 (홀수)
+        private int _barcodeKernelHeight = 7;
+        public int BarcodeKernelHeight
+        {
+            get => _barcodeKernelHeight;
+            set { int v = Math.Clamp(value, 3, 15); if (v % 2 == 0) v++; _barcodeKernelHeight = v; OnPropertyChanged(); }
+        }
+
+        // 최소 1D 바코드 후보 영역 면적 (px^2)
+        private int _minBarcodeArea = 3000;
+        public int MinBarcodeArea { get => _minBarcodeArea; set { _minBarcodeArea = Math.Clamp(value, 500, 30000); OnPropertyChanged(); } }
+
+        // 정면 보정된 Straight QR 코드 썸네일 PIP 표시 여부
+        private bool _showRectifiedQr = true;
+        public bool ShowRectifiedQr { get => _showRectifiedQr; set { if (_showRectifiedQr == value) return; _showRectifiedQr = value; OnPropertyChanged(); } }
+
+        public List<QrBarcodeModeOption> ModeSource { get; } = Enum.GetValues(typeof(QrBarcodeModeOption)).Cast<QrBarcodeModeOption>().ToList();
+    }
+
 }

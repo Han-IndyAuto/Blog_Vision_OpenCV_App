@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Fourteenth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #60 (Part E 최종편) 적용.
+- QR 코드 및 1D 바코드 검출·디코딩(QR & Barcode Detection) 구현.
+- `QRCodeDetector.DetectAndDecode()` 기반 QR 다각형·URL 디코딩·정면 보정(Straight QR) PIP 오버레이 및 Scharr 기울기 차분(`|Gx|-|Gy|`) + 수평 모폴로지 닫힘 기반 1D 바코드 영역 검출 기능 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Thirteenth Commit)
 **작성자:** indy  
 **검토자:** indy

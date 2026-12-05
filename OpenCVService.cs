@@ -3733,6 +3733,153 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "QR & Barcode Detection":
+                        {
+                            if (parameters is QrBarcodeParams qrParams)
+                            {
+                                using Mat srcBgr = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+                                _destImage = srcBgr.Clone();
+
+                                string decodedQr = "";
+                                OpenCvSharp.Rect qrBounding = new OpenCvSharp.Rect();
+                                int barcodeCount = 0;
+
+                                // 1. QR Code 검출 및 디코딩 (OpenCV QRCodeDetector + 다중 스케일/블러 폴백)
+                                if (qrParams.Mode == QrBarcodeModeOption.QrAndBarcodeCombined || qrParams.Mode == QrBarcodeModeOption.QrCodeOnly)
+                                {
+                                    using var qrDetector = new QRCodeDetector();
+                                    using var straightQr = new Mat();
+                                    using var grayQr = new Mat();
+                                    Cv2.CvtColor(srcBgr, grayQr, ColorConversionCodes.BGR2GRAY);
+                                    decodedQr = qrDetector.DetectAndDecode(grayQr, out Point2f[] qrPoints, straightQr);
+
+                                    if (string.IsNullOrEmpty(decodedQr))
+                                    {
+                                        using var blurQr = new Mat();
+                                        Cv2.GaussianBlur(grayQr, blurQr, new OpenCvSharp.Size(3, 3), 0.8);
+                                        decodedQr = qrDetector.DetectAndDecode(blurQr, out qrPoints, straightQr);
+                                    }
+                                    if (string.IsNullOrEmpty(decodedQr))
+                                    {
+                                        // OpenCV QRCodeDetector가 초고대비 합성 패턴에서 놓칠 경우 1.5x 선형 리샘플링으로 재시도
+                                        using var upQr = new Mat();
+                                        Cv2.Resize(grayQr, upQr, new OpenCvSharp.Size(), 1.5, 1.5, InterpolationFlags.Linear);
+                                        decodedQr = qrDetector.DetectAndDecode(upQr, out Point2f[] upPts, straightQr);
+                                        if (upPts != null && upPts.Length >= 4)
+                                            qrPoints = upPts.Select(pt => new Point2f(pt.X / 1.5f, pt.Y / 1.5f)).ToArray();
+                                    }
+                                    if (string.IsNullOrEmpty(decodedQr))
+                                    {
+                                        // 0.75x 다운샘플링 폴백
+                                        using var dnQr = new Mat();
+                                        Cv2.Resize(grayQr, dnQr, new OpenCvSharp.Size(), 0.75, 0.75, InterpolationFlags.Area);
+                                        decodedQr = qrDetector.DetectAndDecode(dnQr, out Point2f[] dnPts, straightQr);
+                                        if (dnPts != null && dnPts.Length >= 4)
+                                            qrPoints = dnPts.Select(pt => new Point2f(pt.X / 0.75f, pt.Y / 0.75f)).ToArray();
+                                    }
+
+                                    if (qrPoints != null && qrPoints.Length >= 4)
+                                    {
+                                        var polyPts = qrPoints.Select(pt => new OpenCvSharp.Point((int)Math.Round(pt.X), (int)Math.Round(pt.Y))).ToArray();
+                                        Cv2.Polylines(_destImage, new[] { polyPts }, true, new Scalar(40, 220, 60), 3, LineTypes.AntiAlias);
+                                        foreach (var pt in polyPts)
+                                            Cv2.Circle(_destImage, pt, 5, new Scalar(0, 140, 255), -1, LineTypes.AntiAlias);
+
+                                        qrBounding = Cv2.BoundingRect(polyPts);
+                                        string label = string.IsNullOrEmpty(decodedQr) ? "QR Detected" : $"QR: {decodedQr}";
+                                        Cv2.Rectangle(_destImage, new OpenCvSharp.Rect(qrBounding.X, Math.Max(0, qrBounding.Y - 26), Math.Min(_destImage.Width - qrBounding.X, label.Length * 9 + 14), 24), new Scalar(30, 160, 50), -1);
+                                        Cv2.PutText(_destImage, label, new OpenCvSharp.Point(qrBounding.X + 6, Math.Max(18, qrBounding.Y - 8)), HersheyFonts.HersheySimplex, 0.52, Scalar.White, 1, LineTypes.AntiAlias);
+
+                                        // 정면 보정된 Straight QR 코드 썸네일 PIP 오버레이
+                                        if (qrParams.ShowRectifiedQr && !straightQr.Empty() && _destImage.Width >= 220 && _destImage.Height >= 220)
+                                        {
+                                            int pipSize = 96;
+                                            using Mat qrNorm = new Mat();
+                                            straightQr.ConvertTo(qrNorm, MatType.CV_8UC1);
+                                            using Mat qrResized = new Mat();
+                                            Cv2.Resize(qrNorm, qrResized, new OpenCvSharp.Size(pipSize, pipSize), 0, 0, InterpolationFlags.Nearest);
+                                            using Mat qrBgr = new Mat();
+                                            Cv2.CvtColor(qrResized, qrBgr, ColorConversionCodes.GRAY2BGR);
+
+                                            int px = _destImage.Width - pipSize - 14;
+                                            int py = _destImage.Height - pipSize - 14;
+                                            Cv2.Rectangle(_destImage, new OpenCvSharp.Rect(px - 4, py - 20, pipSize + 8, pipSize + 24), new Scalar(30, 35, 42), -1);
+                                            Cv2.PutText(_destImage, "Straight QR", new OpenCvSharp.Point(px, py - 5), HersheyFonts.HersheySimplex, 0.42, new Scalar(100, 240, 120), 1, LineTypes.AntiAlias);
+                                            qrBgr.CopyTo(new Mat(_destImage, new OpenCvSharp.Rect(px, py, pipSize, pipSize)));
+                                        }
+                                    }
+                                }
+
+                                // 2. 1D 바코드 영역 검출 (Scharr 수평-수직 기울기 차분 + 수평 모폴로지 닫힘)
+                                if (qrParams.Mode == QrBarcodeModeOption.QrAndBarcodeCombined || qrParams.Mode == QrBarcodeModeOption.BarcodeRegionOnly)
+                                {
+                                    using Mat gray = new Mat();
+                                    Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+                                    using Mat gradX = new Mat();
+                                    using Mat gradY = new Mat();
+                                    Cv2.Scharr(gray, gradX, MatType.CV_32F, 1, 0);
+                                    Cv2.Scharr(gray, gradY, MatType.CV_32F, 0, 1);
+
+                                    using Mat absX = new Mat();
+                                    using Mat absY = new Mat();
+                                    Cv2.ConvertScaleAbs(gradX, absX);
+                                    Cv2.ConvertScaleAbs(gradY, absY);
+
+                                    // 수직 막대가 조밀한 1D 바코드는 |Gx|가 크고 |Gy|가 작음 -> |Gx| - |Gy| 강조
+                                    using Mat diff = new Mat();
+                                    Cv2.Subtract(absX, absY, diff);
+                                    Cv2.Blur(diff, diff, new OpenCvSharp.Size(5, 5));
+
+                                    using Mat bin = new Mat();
+                                    Cv2.Threshold(diff, bin, 95, 255, ThresholdTypes.Binary);
+
+                                    // QR 코드 영역이 이미 검출되었다면 1D 바코드 후보에서 마스킹 제외
+                                    if (qrBounding.Width > 0 && qrBounding.Height > 0)
+                                    {
+                                        var padQr = new OpenCvSharp.Rect(
+                                            Math.Max(0, qrBounding.X - 14),
+                                            Math.Max(0, qrBounding.Y - 14),
+                                            Math.Min(bin.Width - Math.Max(0, qrBounding.X - 14), qrBounding.Width + 28),
+                                            Math.Min(bin.Height - Math.Max(0, qrBounding.Y - 14), qrBounding.Height + 28));
+                                        Cv2.Rectangle(bin, padQr, Scalar.Black, -1);
+                                    }
+
+                                    using Mat morphKernel = Cv2.GetStructuringElement(MorphShapes.Rect, new OpenCvSharp.Size(qrParams.BarcodeKernelWidth, qrParams.BarcodeKernelHeight));
+                                    using Mat closed = new Mat();
+                                    Cv2.MorphologyEx(bin, closed, MorphTypes.Close, morphKernel);
+                                    Cv2.Erode(closed, closed, new Mat(), iterations: 2);
+                                    Cv2.Dilate(closed, closed, new Mat(), iterations: 3);
+
+                                    Cv2.FindContours(closed, out OpenCvSharp.Point[][] contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
+                                    foreach (var c in contours)
+                                    {
+                                        double area = Cv2.ContourArea(c);
+                                        if (area < qrParams.MinBarcodeArea) continue;
+                                        RotatedRect rr = Cv2.MinAreaRect(c);
+                                        float longSide = Math.Max(rr.Size.Width, rr.Size.Height);
+                                        float shortSide = Math.Max(1f, Math.Min(rr.Size.Width, rr.Size.Height));
+                                        double rectFill = area / (longSide * shortSide);
+                                        var brCheck = Cv2.BoundingRect(c);
+                                        if (longSide / shortSide < 1.35f || shortSide < 45f || rectFill < 0.55 || brCheck.Width < brCheck.Height) continue;
+
+                                        barcodeCount++;
+                                        var boxPts = rr.Points().Select(pt => new OpenCvSharp.Point((int)Math.Round(pt.X), (int)Math.Round(pt.Y))).ToArray();
+                                        Cv2.Polylines(_destImage, new[] { boxPts }, true, new Scalar(255, 160, 0), 3, LineTypes.AntiAlias);
+                                        var br = Cv2.BoundingRect(boxPts);
+                                        string bLabel = $"1D Barcode #{barcodeCount} ({(int)longSide}x{(int)shortSide}px)";
+                                        Cv2.Rectangle(_destImage, new OpenCvSharp.Rect(br.X, Math.Max(0, br.Y - 26), Math.Min(_destImage.Width - br.X, bLabel.Length * 9 + 10), 24), new Scalar(210, 120, 0), -1);
+                                        Cv2.PutText(_destImage, bLabel, new OpenCvSharp.Point(br.X + 5, Math.Max(18, br.Y - 8)), HersheyFonts.HersheySimplex, 0.50, Scalar.White, 1, LineTypes.AntiAlias);
+                                    }
+                                }
+
+                                string qrSummary = string.IsNullOrEmpty(decodedQr) ? "None" : $"\"{decodedQr}\"";
+                                resultMessage += $": QR={qrSummary}, 1D Barcodes={barcodeCount} ({qrParams.Mode})";
+                            }
+                        }
+                        break;
+
                 }
             });
 
