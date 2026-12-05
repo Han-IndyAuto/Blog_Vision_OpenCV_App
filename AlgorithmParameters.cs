@@ -2656,4 +2656,62 @@ namespace Vision_OpenCV_App
         public List<PolygonConvexityMode> ModeSource { get; } = Enum.GetValues(typeof(PolygonConvexityMode)).Cast<PolygonConvexityMode>().ToList();
     }
 
+    // 휴 모멘트 기반 형상 매칭: 유사도 계산 방식 열거형 (#50)
+    public enum HuMatchMode
+    {
+        I1_ReciprocalLog, // ShapeMatchModes.I1: Σ |1/mA_i - 1/mB_i|
+        I2_DirectLog,     // ShapeMatchModes.I2: Σ |mA_i - mB_i|
+        I3_MaxRatio       // ShapeMatchModes.I3: max |mA_i - mB_i| / |mA_i|
+    }
+
+    // 휴 모멘트 기반 형상 매칭 (Hu Moments & Shape Matching) 파라미터 클래스 (#50)
+    public class HuMomentsMatchParams : AlgorithmParameters
+    {
+        private HuMatchMode _matchMode = HuMatchMode.I1_ReciprocalLog;
+        public HuMatchMode MatchMode
+        {
+            get => _matchMode;
+            set { if (_matchMode == value) return; _matchMode = value; OnPropertyChanged(); }
+        }
+
+        // 기준 양품(Template)으로 사용할 객체 번호 (1부터 시작)
+        private int _referenceIndex = 1;
+        public int ReferenceIndex
+        {
+            get => _referenceIndex;
+            set { _referenceIndex = Math.Clamp(value, 1, 20); OnPropertyChanged(); }
+        }
+
+        // 양품(OK) 판정 최대 형상 거리 임계값 (0에 가까울수록 동일 형상)
+        private double _maxMatchDistance = 0.15;
+        public double MaxMatchDistance
+        {
+            get => _maxMatchDistance;
+            set { _maxMatchDistance = Math.Round(Math.Clamp(value, 0.01, 2.0), 2); OnPropertyChanged(); }
+        }
+
+        private int _thresholdValue = 180;
+        public int ThresholdValue
+        {
+            get => _thresholdValue;
+            set { _thresholdValue = Math.Clamp(value, 1, 254); OnPropertyChanged(); }
+        }
+
+        private bool _invertBinary = true;
+        public bool InvertBinary
+        {
+            get => _invertBinary;
+            set { if (_invertBinary == value) return; _invertBinary = value; OnPropertyChanged(); }
+        }
+
+        private int _minArea = 400;
+        public int MinArea
+        {
+            get => _minArea;
+            set { _minArea = Math.Clamp(value, 50, 50000); OnPropertyChanged(); }
+        }
+
+        public List<HuMatchMode> MatchModeSource { get; } = Enum.GetValues(typeof(HuMatchMode)).Cast<HuMatchMode>().ToList();
+    }
+
 }

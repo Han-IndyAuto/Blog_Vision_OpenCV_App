@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Fourth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #50 적용.
+- Part C(외곽선 기하학 및 형상 분석) 네 번째(최종) 단계로 휴 모멘트 기반 형상 매칭(Hu Moments & Shape Matching) 구현.
+- `Moments.HuMoments()`와 `Cv2.MatchShapes()`(`ShapeMatchModes.I1`, `I2`, `I3`)를 이용해 크기·회전·위치 변화에 불변하는 양품(OK)/불량(NG) 형상 매칭 판정 시각화 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Third Commit)
 **작성자:** indy  
 **검토자:** indy

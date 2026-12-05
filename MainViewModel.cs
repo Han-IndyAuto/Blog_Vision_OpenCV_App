@@ -181,6 +181,7 @@ namespace Vision_OpenCV_App
                 "Image Moments & Orientation",
                 "Bounding Shapes & Fitting",
                 "Polygon & Convexity Defects",
+                "Hu Moments Shape Matching",
 
             };
         }
@@ -332,6 +333,10 @@ namespace Vision_OpenCV_App
 
                 case "Polygon & Convexity Defects":
                     CurrentParameters = new PolygonConvexityParams();
+                    break;
+
+                case "Hu Moments Shape Matching":
+                    CurrentParameters = new HuMomentsMatchParams();
                     break;
 
                 default:

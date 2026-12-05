@@ -2877,6 +2877,90 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Hu Moments Shape Matching":
+                        if (parameters is HuMomentsMatchParams huParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat gray = new Mat())
+                            using (Mat bin = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+                                ThresholdTypes thType = huParams.InvertBinary ? ThresholdTypes.BinaryInv : ThresholdTypes.Binary;
+                                Cv2.Threshold(gray, bin, huParams.ThresholdValue, 255, thType);
+
+                                Cv2.FindContours(bin, out OpenCvSharp.Point[][] rawContours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
+
+                                // 면적 필터링 후 위->아래, 좌->우 순으로 정렬하여 기준 객체 번호 고정
+                                var validList = rawContours
+                                    .Where(c => Cv2.ContourArea(c) >= huParams.MinArea)
+                                    .Select(c => new { Contour = c, Rect = Cv2.BoundingRect(c) })
+                                    .OrderBy(item => item.Rect.Y / 150)
+                                    .ThenBy(item => item.Rect.X)
+                                    .ToList();
+
+                                _destImage = srcBgr.Clone();
+                                if (validList.Count == 0)
+                                {
+                                    resultMessage += ": Hu Shape Matching - No valid contours found.";
+                                    break;
+                                }
+
+                                ShapeMatchModes matchMode = huParams.MatchMode switch
+                                {
+                                    HuMatchMode.I2_DirectLog => ShapeMatchModes.I2,
+                                    HuMatchMode.I3_MaxRatio => ShapeMatchModes.I3,
+                                    _ => ShapeMatchModes.I1
+                                };
+
+                                int refIdx = Math.Clamp(huParams.ReferenceIndex - 1, 0, validList.Count - 1);
+                                var refCnt = validList[refIdx].Contour;
+
+                                // 기준 객체의 7가지 Hu 불변 모멘트 계산
+                                Moments refMom = Cv2.Moments(refCnt);
+                                double[] refHu = refMom.HuMoments();
+                                double logH1 = refHu[0] != 0 ? -Math.Sign(refHu[0]) * Math.Log10(Math.Abs(refHu[0])) : 0.0;
+
+                                int matchedCount = 0;
+                                for (int i = 0; i < validList.Count; i++)
+                                {
+                                    var cnt = validList[i].Contour;
+                                    var rect = validList[i].Rect;
+                                    double dist = Cv2.MatchShapes(refCnt, cnt, matchMode, 0.0);
+
+                                    Scalar color;
+                                    string label;
+                                    if (i == refIdx)
+                                    {
+                                        color = new Scalar(255, 160, 0); // 기준 양품(파랑/시안)
+                                        label = $"REF #{i + 1} (H1:{logH1:F2})";
+                                    }
+                                    else if (dist <= huParams.MaxMatchDistance)
+                                    {
+                                        matchedCount++;
+                                        color = new Scalar(0, 185, 0); // 양품 일치(초록)
+                                        label = $"OK #{i + 1} (d:{dist:F3})";
+                                    }
+                                    else
+                                    {
+                                        color = new Scalar(0, 0, 225); // 불량/이형(빨강)
+                                        label = $"NG #{i + 1} (d:{dist:F3})";
+                                    }
+
+                                    Cv2.DrawContours(_destImage, new[] { cnt }, -1, color, 3, LineTypes.AntiAlias);
+                                    Cv2.PutText(_destImage, label, new OpenCvSharp.Point(rect.X, Math.Max(18, rect.Y - 6)),
+                                        HersheyFonts.HersheySimplex, 0.48, color, 2, LineTypes.AntiAlias);
+                                }
+
+                                resultMessage += $": Hu Matching ({matchMode}, Ref=#{refIdx + 1}, Thr={huParams.MaxMatchDistance:F2}) OK={matchedCount}/{validList.Count - 1}";
+                            }
+                        }
+                        break;
+
                 }
             });
 
