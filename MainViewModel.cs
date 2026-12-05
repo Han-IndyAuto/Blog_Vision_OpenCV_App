@@ -188,6 +188,7 @@ namespace Vision_OpenCV_App
                 "Feature Matching (Ratio Test)",
                 "Homography GMF (RANSAC)",
                 "DFT Frequency Filtering",
+                "Image Inpainting (Telea / NS)",
 
             };
         }
@@ -367,6 +368,10 @@ namespace Vision_OpenCV_App
 
                 case "DFT Frequency Filtering":
                     CurrentParameters = new DftFilterParams();
+                    break;
+
+                case "Image Inpainting (Telea / NS)":
+                    CurrentParameters = new InpaintingParams();
                     break;
 
                 default:

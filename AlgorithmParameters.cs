@@ -2900,4 +2900,30 @@ namespace Vision_OpenCV_App
         public List<DftFilterMode> FilterModeSource { get; } = Enum.GetValues(typeof(DftFilterMode)).Cast<DftFilterMode>().ToList();
     }
 
+    // 영상 인페인팅: 복원 알고리즘 선택 열거형 (#57)
+    public enum InpaintAlgorithmOption
+    {
+        Telea_FastMarching, // Fast Marching Method (Alexandru Telea, 빠르고 자연스러움)
+        NS_NavierStokes,    // 유체역학 Navier-Stokes 편미분방정식 기반 등조도선 전파
+        ShowScratchMask     // 자동 검출된 스크래치/손상 마스크 확인
+    }
+
+    // 영상 인페인팅을 이용한 스크래치·결함 복원 (Image Inpainting) 파라미터 클래스 (#57)
+    public class InpaintingParams : AlgorithmParameters
+    {
+        private InpaintAlgorithmOption _algorithm = InpaintAlgorithmOption.Telea_FastMarching;
+        public InpaintAlgorithmOption Algorithm { get => _algorithm; set { if (_algorithm == value) return; _algorithm = value; OnPropertyChanged(); } }
+
+        private double _inpaintRadius = 4.0;
+        public double InpaintRadius { get => _inpaintRadius; set { _inpaintRadius = Math.Round(Math.Clamp(value, 1.0, 15.0), 1); OnPropertyChanged(); } }
+
+        private int _maskThreshold = 250;
+        public int MaskThreshold { get => _maskThreshold; set { _maskThreshold = Math.Clamp(value, 180, 255); OnPropertyChanged(); } }
+
+        private int _maskDilation = 1;
+        public int MaskDilation { get => _maskDilation; set { _maskDilation = Math.Clamp(value, 0, 5); OnPropertyChanged(); } }
+
+        public List<InpaintAlgorithmOption> AlgorithmSource { get; } = Enum.GetValues(typeof(InpaintAlgorithmOption)).Cast<InpaintAlgorithmOption>().ToList();
+    }
+
 }

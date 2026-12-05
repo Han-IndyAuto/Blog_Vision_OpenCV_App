@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Eleventh Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #57 적용.
+- Part E 두 번째 단계로 영상 인페인팅을 이용한 스크래치·결함 복원(Image Inpainting: Telea & NS) 구현.
+- 손상 마스크 자동 추출 및 `Cv2.Inpaint()`(`InpaintTypes.Telea`, `InpaintTypes.NS`) 복원 비교 기능 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Tenth Commit)
 **작성자:** indy  
 **검토자:** indy

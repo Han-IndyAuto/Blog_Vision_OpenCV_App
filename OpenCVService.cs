@@ -3501,6 +3501,49 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Image Inpainting (Telea / NS)":
+                        if (parameters is InpaintingParams inpParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat mask = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                // 순백색 스크래치/마킹 픽셀(R,G,B 모두 MaskThreshold 이상) 자동 마스크 추출
+                                Cv2.InRange(srcBgr, Scalar.All(inpParams.MaskThreshold), Scalar.All(255), mask);
+                                if (inpParams.MaskDilation > 0)
+                                {
+                                    using Mat k = Cv2.GetStructuringElement(MorphShapes.Ellipse, new OpenCvSharp.Size(3, 3));
+                                    Cv2.Dilate(mask, mask, k, iterations: inpParams.MaskDilation);
+                                }
+
+                                int damagedPx = Cv2.CountNonZero(mask);
+
+                                if (inpParams.Algorithm == InpaintAlgorithmOption.ShowScratchMask)
+                                {
+                                    _destImage = new Mat();
+                                    Cv2.CvtColor(mask, _destImage, ColorConversionCodes.GRAY2BGR);
+                                    resultMessage += $": Inpaint Scratch Mask (Thr={inpParams.MaskThreshold}) Damaged={damagedPx}px";
+                                }
+                                else
+                                {
+                                    InpaintMethod method = inpParams.Algorithm == InpaintAlgorithmOption.NS_NavierStokes
+                                        ? InpaintMethod.NS
+                                        : InpaintMethod.Telea;
+
+                                    _destImage = new Mat();
+                                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                                    Cv2.Inpaint(srcBgr, mask, _destImage, inpParams.InpaintRadius, method);
+                                    sw.Stop();
+                                    resultMessage += $": Inpaint ({method}, R={inpParams.InpaintRadius:F1}, {sw.Elapsed.TotalMilliseconds:F1}ms) Restored={damagedPx}px";
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 
