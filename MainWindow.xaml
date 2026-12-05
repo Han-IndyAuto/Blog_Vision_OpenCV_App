@@ -2347,6 +2347,32 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 동영상 배경 제거 (Background Subtraction: MOG2 / KNN) 템플릿 (#64) -->
+        <DataTemplate DataType="{x:Type local:BgSubtractionParams}">
+            <StackPanel>
+                <TextBlock Text="Background Subtraction (MOG2 / KNN)" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Subtractor Mode (배경 모델)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding ModeSource}" SelectedItem="{Binding Mode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="History Frames / Var Threshold" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="10" Maximum="200" Value="{Binding History}" VerticalAlignment="Center" TickFrequency="10" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding History}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="8" Maximum="80" Value="{Binding VarThreshold}" VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding VarThreshold, StringFormat=F1}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <CheckBox Content="Detect Shadows (그림자 영역=127 분리)" IsChecked="{Binding DetectShadows}" Margin="0,8,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

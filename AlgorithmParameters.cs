@@ -3148,4 +3148,33 @@ namespace Vision_OpenCV_App
         public List<PanoramaModeOption> ModeSource { get; } = Enum.GetValues(typeof(PanoramaModeOption)).Cast<PanoramaModeOption>().ToList();
     }
 
+    // 동영상 배경 제거 (Background Subtraction: MOG2 & KNN): 모드 열거형 (#64)
+    public enum BgSubModeOption
+    {
+        MOG2_ForegroundAndBox, // 가우시안 혼합 모델(MOG2) 전경 분리 + 이동 객체 검출
+        KNN_ForegroundAndBox,  // K-최근접 이웃(KNN) 배경 모델 전경 분리 + 이동 객체 검출
+        ForegroundMaskOnly     // 3치 전경 마스크 시각화 (배경=0, 그림자=127, 전경=255)
+    }
+
+    // 동영상 배경 제거 (MOG2 / KNN) 파라미터 클래스 (#64)
+    public class BgSubtractionParams : AlgorithmParameters
+    {
+        private BgSubModeOption _mode = BgSubModeOption.MOG2_ForegroundAndBox;
+        public BgSubModeOption Mode { get => _mode; set { if (_mode == value) return; _mode = value; OnPropertyChanged(); } }
+
+        private int _history = 30;
+        public int History { get => _history; set { _history = Math.Clamp(value, 10, 200); OnPropertyChanged(); } }
+
+        private double _varThreshold = 25.0;
+        public double VarThreshold { get => _varThreshold; set { _varThreshold = Math.Round(Math.Clamp(value, 8.0, 80.0), 1); OnPropertyChanged(); } }
+
+        private bool _detectShadows = true;
+        public bool DetectShadows { get => _detectShadows; set { if (_detectShadows == value) return; _detectShadows = value; OnPropertyChanged(); } }
+
+        private int _minObjectArea = 400;
+        public int MinObjectArea { get => _minObjectArea; set { _minObjectArea = Math.Clamp(value, 100, 5000); OnPropertyChanged(); } }
+
+        public List<BgSubModeOption> ModeSource { get; } = Enum.GetValues(typeof(BgSubModeOption)).Cast<BgSubModeOption>().ToList();
+    }
+
 }

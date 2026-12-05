@@ -195,6 +195,7 @@ namespace Vision_OpenCV_App
                 "Average Hash Matching",
                 "SimpleBlob & Feature2D (GFTT/AKAZE)",
                 "Panorama Stitching",
+                "Video Background Subtraction (MOG2/KNN)",
 
             };
         }
@@ -402,6 +403,10 @@ namespace Vision_OpenCV_App
 
                 case "Panorama Stitching":
                     CurrentParameters = new PanoramaStitchingParams();
+                    break;
+
+                case "Video Background Subtraction (MOG2/KNN)":
+                    CurrentParameters = new BgSubtractionParams();
                     break;
 
                 default:

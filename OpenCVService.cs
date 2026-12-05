@@ -4250,6 +4250,107 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Video Background Subtraction (MOG2/KNN)":
+                        {
+                            if (parameters is BgSubtractionParams bgParams)
+                            {
+                                using Mat bgBase = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+
+                                int w = bgBase.Width, h = bgBase.Height;
+                                using BackgroundSubtractor subtractor = bgParams.Mode == BgSubModeOption.KNN_ForegroundAndBox
+                                    ? BackgroundSubtractorKNN.Create(bgParams.History, bgParams.VarThreshold * 16.0, bgParams.DetectShadows)
+                                    : BackgroundSubtractorMOG2.Create(bgParams.History, bgParams.VarThreshold, bgParams.DetectShadows);
+
+                                using Mat fgMask = new Mat();
+                                Mat lastFrame = bgBase.Clone();
+                                var sw = System.Diagnostics.Stopwatch.StartNew();
+
+                                // 30프레임 연속 영상 시퀀스 생성: 1~15프레임 정적 배경 학습 + 16~30프레임 이동 객체 2대(그림자 포함)
+                                int totalFrames = 30;
+                                for (int f = 0; f < totalFrames; f++)
+                                {
+                                    lastFrame.Dispose();
+                                    lastFrame = bgBase.Clone();
+                                    if (f >= 12)
+                                    {
+                                        double t = (f - 12) / 18.0;
+                                        // 객체 1: 좌->우 이동하는 파란색 AGV + 하단 반투명 그림자
+                                        int x1 = (int)(w * (0.12 + 0.58 * t));
+                                        int y1 = (int)(h * 0.34);
+                                        var sh1 = new OpenCvSharp.Rect(Math.Clamp(x1 + 10, 0, w - 70), Math.Clamp(y1 + 42, 0, h - 22), 70, 20);
+                                        using (var roi = new Mat(lastFrame, sh1)) roi.ConvertTo(roi, -1, 0.55, 0);
+                                        Cv2.Rectangle(lastFrame, new OpenCvSharp.Rect(x1, y1, 70, 44), new Scalar(210, 120, 30), -1);
+                                        Cv2.Rectangle(lastFrame, new OpenCvSharp.Rect(x1 + 8, y1 + 8, 54, 18), new Scalar(245, 220, 160), -1);
+
+                                        // 객체 2: 우->좌 이동하는 주황색 패키지 + 그림자
+                                        int x2 = (int)(w * (0.78 - 0.50 * t));
+                                        int y2 = (int)(h * 0.64);
+                                        var sh2 = new OpenCvSharp.Rect(Math.Clamp(x2 - 8, 0, w - 58), Math.Clamp(y2 + 44, 0, h - 18), 58, 18);
+                                        using (var roi = new Mat(lastFrame, sh2)) roi.ConvertTo(roi, -1, 0.55, 0);
+                                        Cv2.Circle(lastFrame, new OpenCvSharp.Point(x2 + 28, y2 + 24), 24, new Scalar(30, 110, 235), -1, LineTypes.AntiAlias);
+                                        Cv2.Circle(lastFrame, new OpenCvSharp.Point(x2 + 28, y2 + 24), 10, new Scalar(180, 230, 255), -1, LineTypes.AntiAlias);
+                                    }
+                                    subtractor.Apply(lastFrame, fgMask);
+                                }
+                                sw.Stop();
+
+                                // 그림자(127)와 순수 전경(255) 픽셀 분리 계측
+                                using Mat pureFg = new Mat();
+                                Cv2.Threshold(fgMask, pureFg, 200, 255, ThresholdTypes.Binary);
+                                using Mat shadowOnly = new Mat();
+                                Cv2.InRange(fgMask, new Scalar(100), new Scalar(150), shadowOnly);
+                                int fgPx = Cv2.CountNonZero(pureFg);
+                                int shPx = Cv2.CountNonZero(shadowOnly);
+
+                                if (bgParams.Mode == BgSubModeOption.ForegroundMaskOnly)
+                                {
+                                    _destImage = new Mat();
+                                    Cv2.CvtColor(fgMask, _destImage, ColorConversionCodes.GRAY2BGR);
+                                    Cv2.PutText(_destImage, $"3-Level Mask: White=FG({fgPx}px), Gray=Shadow({shPx}px)", new OpenCvSharp.Point(14, 28), HersheyFonts.HersheySimplex, 0.58, new Scalar(80, 230, 255), 2, LineTypes.AntiAlias);
+                                    resultMessage += $": BgSub Mask (30f, {sw.Elapsed.TotalMilliseconds:F1}ms) FG={fgPx}px, Shadow={shPx}px";
+                                }
+                                else
+                                {
+                                    using Mat cleanFg = new Mat();
+                                    using Mat k = Cv2.GetStructuringElement(MorphShapes.Ellipse, new OpenCvSharp.Size(5, 5));
+                                    Cv2.MorphologyEx(pureFg, cleanFg, MorphTypes.Open, k);
+                                    Cv2.MorphologyEx(cleanFg, cleanFg, MorphTypes.Close, k);
+
+                                    Cv2.FindContours(cleanFg, out OpenCvSharp.Point[][] contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
+                                    _destImage = lastFrame.Clone();
+                                    int objCount = 0;
+                                    foreach (var c in contours)
+                                    {
+                                        double area = Cv2.ContourArea(c);
+                                        if (area < bgParams.MinObjectArea) continue;
+                                        objCount++;
+                                        var br = Cv2.BoundingRect(c);
+                                        Cv2.Rectangle(_destImage, br, new Scalar(40, 235, 60), 2);
+                                        Cv2.PutText(_destImage, $"Moving #{objCount} ({area:F0}px2)", new OpenCvSharp.Point(br.X, Math.Max(18, br.Y - 6)), HersheyFonts.HersheySimplex, 0.50, new Scalar(40, 235, 60), 2, LineTypes.AntiAlias);
+                                    }
+                                    // 우측 하단 전경 마스크 PIP 오버레이
+                                    int pw = 180, ph = 115;
+                                    if (w > pw + 20 && h > ph + 30)
+                                    {
+                                        using Mat mSmall = new Mat();
+                                        Cv2.Resize(fgMask, mSmall, new OpenCvSharp.Size(pw, ph));
+                                        using Mat mBgr = new Mat();
+                                        Cv2.CvtColor(mSmall, mBgr, ColorConversionCodes.GRAY2BGR);
+                                        int px = w - pw - 12, py = h - ph - 12;
+                                        Cv2.Rectangle(_destImage, new OpenCvSharp.Rect(px - 2, py - 18, pw + 4, ph + 20), new Scalar(30, 35, 42), -1);
+                                        Cv2.PutText(_destImage, "FG+Shadow Mask", new OpenCvSharp.Point(px + 4, py - 4), HersheyFonts.HersheySimplex, 0.42, new Scalar(120, 240, 140), 1, LineTypes.AntiAlias);
+                                        mBgr.CopyTo(new Mat(_destImage, new OpenCvSharp.Rect(px, py, pw, ph)));
+                                    }
+                                    string algoName = bgParams.Mode == BgSubModeOption.KNN_ForegroundAndBox ? "KNN" : "MOG2";
+                                    resultMessage += $": BgSub {algoName} (30f, {sw.Elapsed.TotalMilliseconds:F1}ms) Objects={objCount}, FG={fgPx}px, Shadow={shPx}px";
+                                }
+                                lastFrame.Dispose();
+                            }
+                        }
+                        break;
+
                 }
             });
 
