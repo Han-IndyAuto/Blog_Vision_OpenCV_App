@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Eighth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #54 적용.
+- Part D 네 번째 단계로 특징점 기술자 매칭 및 오매칭 제거(BFMatcher / FLANN & Lowe's Ratio Test) 구현.
+- SIFT(`L2` / `FlannBasedMatcher`)와 ORB(`Hamming`)의 `KnnMatch(k=2)` 및 Lowe's Ratio Test(`d1 < r × d2`) 오매칭 제거 시각화 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Seventh Commit)
 **작성자:** indy  
 **검토자:** indy

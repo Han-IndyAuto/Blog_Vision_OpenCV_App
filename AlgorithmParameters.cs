@@ -2820,4 +2820,31 @@ namespace Vision_OpenCV_App
         public List<KeypointDetectorType> DetectorSource { get; } = Enum.GetValues(typeof(KeypointDetectorType)).Cast<KeypointDetectorType>().ToList();
     }
 
+    // 특징점 기술자 매칭: 매처 조합 열거형 (#54)
+    public enum FeatureMatcherOption
+    {
+        SIFT_BF_L2,     // SIFT + BFMatcher (NormTypes.L2)
+        SIFT_FLANN,     // SIFT + FlannBasedMatcher (KD-Tree 고속 근사 탐색)
+        ORB_BF_Hamming  // ORB + BFMatcher (NormTypes.Hamming 이진 거리)
+    }
+
+    // 특징점 기술자 매칭 및 오매칭 제거 (BFMatcher / FLANN & Ratio Test) 파라미터 클래스 (#54)
+    public class FeatureMatchingParams : AlgorithmParameters
+    {
+        private FeatureMatcherOption _matcherMode = FeatureMatcherOption.SIFT_BF_L2;
+        public FeatureMatcherOption MatcherMode { get => _matcherMode; set { if (_matcherMode == value) return; _matcherMode = value; OnPropertyChanged(); } }
+
+        private string _templateImagePath = "";
+        public string TemplateImagePath { get => _templateImagePath; set { if (_templateImagePath == value) return; _templateImagePath = value; OnPropertyChanged(); } }
+
+        // Lowe's Ratio Test 임계값 (d1 < RatioThreshold * d2)
+        private double _ratioThreshold = 0.72;
+        public double RatioThreshold { get => _ratioThreshold; set { _ratioThreshold = Math.Round(Math.Clamp(value, 0.40, 1.00), 2); OnPropertyChanged(); } }
+
+        private int _maxDrawMatches = 60;
+        public int MaxDrawMatches { get => _maxDrawMatches; set { _maxDrawMatches = Math.Clamp(value, 10, 200); OnPropertyChanged(); } }
+
+        public List<FeatureMatcherOption> MatcherModeSource { get; } = Enum.GetValues(typeof(FeatureMatcherOption)).Cast<FeatureMatcherOption>().ToList();
+    }
+
 }

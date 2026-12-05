@@ -185,6 +185,7 @@ namespace Vision_OpenCV_App
                 "Template Matching (NMS)",
                 "Corner Detection (Sub-pixel)",
                 "Keypoints (SIFT / ORB / FAST)",
+                "Feature Matching (Ratio Test)",
 
             };
         }
@@ -352,6 +353,10 @@ namespace Vision_OpenCV_App
 
                 case "Keypoints (SIFT / ORB / FAST)":
                     CurrentParameters = new KeypointDetectorParams();
+                    break;
+
+                case "Feature Matching (Ratio Test)":
+                    CurrentParameters = new FeatureMatchingParams();
                     break;
 
                 default:

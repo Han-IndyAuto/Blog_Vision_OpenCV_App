@@ -2011,6 +2011,39 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 특징점 기술자 매칭 및 오매칭 제거 템플릿 (#54) -->
+        <DataTemplate DataType="{x:Type local:FeatureMatchingParams}">
+            <StackPanel>
+                <TextBlock Text="Feature Matching &amp; Lowe's Ratio Test" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Descriptor &amp; Matcher (기술자·매처 조합)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding MatcherModeSource}" SelectedItem="{Binding MatcherMode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Lowe's Ratio Threshold (d1 &lt; r × d2)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0.40" Maximum="1.00" Value="{Binding RatioThreshold}" VerticalAlignment="Center" TickFrequency="0.02" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding RatioThreshold, StringFormat=F2}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Max Draw Matches (표시할 최대 매칭 선)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="10" Maximum="200" Value="{Binding MaxDrawMatches}" VerticalAlignment="Center" TickFrequency="10" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding MaxDrawMatches}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Reference Template Path (비어있으면 자동 회전 비교)" Margin="0,8,0,0"/>
+                <TextBox Text="{Binding TemplateImagePath}" Height="24" VerticalContentAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

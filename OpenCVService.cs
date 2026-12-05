@@ -3204,6 +3204,85 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Feature Matching (Ratio Test)":
+                        if (parameters is FeatureMatchingParams fmParams)
+                        {
+                            using (Mat sceneBgr = new Mat())
+                            using (Mat sceneGray = new Mat())
+                            using (Mat queryBgr = new Mat())
+                            using (Mat queryGray = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, sceneBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(sceneBgr);
+                                Cv2.CvtColor(sceneBgr, sceneGray, ColorConversionCodes.BGR2GRAY);
+
+                                if (!string.IsNullOrWhiteSpace(fmParams.TemplateImagePath) && File.Exists(fmParams.TemplateImagePath))
+                                {
+                                    using Mat tmp = Cv2.ImRead(fmParams.TemplateImagePath, ImreadModes.Color);
+                                    tmp.CopyTo(queryBgr);
+                                }
+                                else
+                                {
+                                    // 템플릿 미지정 시 원본을 25도 회전·0.85배 축소해 자체 비교
+                                    using Mat rotMat = Cv2.GetRotationMatrix2D(new Point2f(sceneBgr.Cols / 2f, sceneBgr.Rows / 2f), 25, 0.85);
+                                    Cv2.WarpAffine(sceneBgr, queryBgr, rotMat, sceneBgr.Size());
+                                }
+                                Cv2.CvtColor(queryBgr, queryGray, ColorConversionCodes.BGR2GRAY);
+
+                                KeyPoint[] kp1, kp2;
+                                using Mat desc1 = new Mat();
+                                using Mat desc2 = new Mat();
+                                DMatch[][] knnMatches;
+
+                                var sw = System.Diagnostics.Stopwatch.StartNew();
+                                if (fmParams.MatcherMode == FeatureMatcherOption.ORB_BF_Hamming)
+                                {
+                                    using var orb = ORB.Create(1000);
+                                    orb.DetectAndCompute(queryGray, null, out kp1, desc1);
+                                    orb.DetectAndCompute(sceneGray, null, out kp2, desc2);
+                                    using var bf = new BFMatcher(NormTypes.Hamming, crossCheck: false);
+                                    knnMatches = bf.KnnMatch(desc1, desc2, k: 2);
+                                }
+                                else
+                                {
+                                    using var sift = OpenCvSharp.Features2D.SIFT.Create(800);
+                                    sift.DetectAndCompute(queryGray, null, out kp1, desc1);
+                                    sift.DetectAndCompute(sceneGray, null, out kp2, desc2);
+                                    if (fmParams.MatcherMode == FeatureMatcherOption.SIFT_FLANN)
+                                    {
+                                        using var flann = new FlannBasedMatcher();
+                                        knnMatches = flann.KnnMatch(desc1, desc2, k: 2);
+                                    }
+                                    else
+                                    {
+                                        using var bf = new BFMatcher(NormTypes.L2, crossCheck: false);
+                                        knnMatches = bf.KnnMatch(desc1, desc2, k: 2);
+                                    }
+                                }
+                                sw.Stop();
+
+                                var goodMatches = new List<DMatch>();
+                                foreach (var pair in knnMatches)
+                                {
+                                    if (pair.Length >= 2 && pair[0].Distance < fmParams.RatioThreshold * pair[1].Distance)
+                                        goodMatches.Add(pair[0]);
+                                }
+
+                                goodMatches.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+                                var drawList = goodMatches.Take(fmParams.MaxDrawMatches).ToList();
+
+                                _destImage = new Mat();
+                                Cv2.DrawMatches(queryBgr, kp1, sceneBgr, kp2, drawList, _destImage,
+                                    matchColor: new Scalar(0, 230, 0), singlePointColor: new Scalar(120, 120, 120),
+                                    flags: DrawMatchesFlags.NotDrawSinglePoints);
+
+                                resultMessage += $": {fmParams.MatcherMode} (Ratio={fmParams.RatioThreshold:F2}, {sw.Elapsed.TotalMilliseconds:F1}ms) Good={goodMatches.Count}/{knnMatches.Length}";
+                            }
+                        }
+                        break;
+
                 }
             });
 
