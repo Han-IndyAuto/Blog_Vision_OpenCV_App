@@ -2961,6 +2961,109 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Template Matching (NMS)":
+                        if (parameters is TemplateMatchingParams tmParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat gray = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+
+                                int tx = Math.Clamp((int)(gray.Cols * tmParams.RoiXPercent / 100.0), 0, gray.Cols - 16);
+                                int ty = Math.Clamp((int)(gray.Rows * tmParams.RoiYPercent / 100.0), 0, gray.Rows - 16);
+                                int tw = Math.Clamp((int)(gray.Cols * tmParams.RoiWPercent / 100.0), 12, gray.Cols - tx);
+                                int th = Math.Clamp((int)(gray.Rows * tmParams.RoiHPercent / 100.0), 12, gray.Rows - ty);
+                                var tplRect = new OpenCvSharp.Rect(tx, ty, tw, th);
+
+                                TemplateMatchModes mode = tmParams.MatchMode switch
+                                {
+                                    TemplateMatchModeOption.CCorrNormed => TemplateMatchModes.CCorrNormed,
+                                    TemplateMatchModeOption.SqDiffNormed => TemplateMatchModes.SqDiffNormed,
+                                    _ => TemplateMatchModes.CCoeffNormed
+                                };
+
+                                using (Mat templ = new Mat(gray, tplRect))
+                                using (Mat res = new Mat())
+                                {
+                                    Cv2.MatchTemplate(gray, templ, res, mode);
+
+                                    if (tmParams.DisplayMode == TemplateDisplayMode.ResponseHeatmap)
+                                    {
+                                        using (Mat scoreMap = new Mat())
+                                        using (Mat map8u = new Mat())
+                                        {
+                                            if (mode == TemplateMatchModes.SqDiffNormed)
+                                                Cv2.Subtract(new Scalar(1.0), res, scoreMap);
+                                            else
+                                                res.CopyTo(scoreMap);
+
+                                            Cv2.Normalize(scoreMap, scoreMap, 0, 255, NormTypes.MinMax);
+                                            scoreMap.ConvertTo(map8u, MatType.CV_8UC1);
+                                            _destImage = new Mat();
+                                            Cv2.ApplyColorMap(map8u, _destImage, ColormapTypes.Jet);
+                                        }
+                                        resultMessage += $": Template Matching Heatmap ({mode}, Tpl={tw}x{th})";
+                                    }
+                                    else
+                                    {
+                                        // 1. 임계값 이상 후보 수집 (SqDiffNormed는 1 - val로 변환)
+                                        var candidates = new List<(OpenCvSharp.Rect Box, float Score)>();
+                                        var rIdx = res.GetGenericIndexer<float>();
+                                        for (int y = 0; y < res.Rows; y++)
+                                        {
+                                            for (int x = 0; x < res.Cols; x++)
+                                            {
+                                                float s = mode == TemplateMatchModes.SqDiffNormed ? (1.0f - rIdx[y, x]) : rIdx[y, x];
+                                                if (s >= tmParams.ScoreThreshold)
+                                                    candidates.Add((new OpenCvSharp.Rect(x, y, tw, th), s));
+                                            }
+                                        }
+
+                                        // 2. 점수 내림차순 정렬 후 Greedy NMS (비최대 억제)
+                                        candidates.Sort((a, b) => b.Score.CompareTo(a.Score));
+                                        var kept = new List<(OpenCvSharp.Rect Box, float Score)>();
+                                        foreach (var cand in candidates)
+                                        {
+                                            bool suppressed = false;
+                                            foreach (var k in kept)
+                                            {
+                                                var inter = cand.Box.Intersect(k.Box);
+                                                double interArea = inter.Width > 0 && inter.Height > 0 ? (double)inter.Width * inter.Height : 0.0;
+                                                double unionArea = (double)cand.Box.Width * cand.Box.Height + (double)k.Box.Width * k.Box.Height - interArea;
+                                                if (unionArea > 0 && (interArea / unionArea) > tmParams.NmsIouThreshold)
+                                                {
+                                                    suppressed = true;
+                                                    break;
+                                                }
+                                            }
+                                            if (!suppressed) kept.Add(cand);
+                                        }
+
+                                        _destImage = srcBgr.Clone();
+                                        // 기준 템플릿 ROI (파란색 박스)
+                                        Cv2.Rectangle(_destImage, tplRect, new Scalar(255, 180, 0), 3);
+
+                                        int idx = 0;
+                                        foreach (var k in kept)
+                                        {
+                                            idx++;
+                                            Cv2.Rectangle(_destImage, k.Box, new Scalar(0, 255, 0), 2);
+                                            Cv2.PutText(_destImage, $"#{idx} ({k.Score:F2})", new OpenCvSharp.Point(k.Box.X, Math.Max(16, k.Box.Y - 4)),
+                                                HersheyFonts.HersheySimplex, 0.45, new Scalar(0, 255, 255), 1, LineTypes.AntiAlias);
+                                        }
+
+                                        resultMessage += $": Template Matching ({mode}, Thr={tmParams.ScoreThreshold:F2}) Raw={candidates.Count} -> NMS={kept.Count}";
+                                    }
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

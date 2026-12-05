@@ -182,6 +182,7 @@ namespace Vision_OpenCV_App
                 "Bounding Shapes & Fitting",
                 "Polygon & Convexity Defects",
                 "Hu Moments Shape Matching",
+                "Template Matching (NMS)",
 
             };
         }
@@ -337,6 +338,10 @@ namespace Vision_OpenCV_App
 
                 case "Hu Moments Shape Matching":
                     CurrentParameters = new HuMomentsMatchParams();
+                    break;
+
+                case "Template Matching (NMS)":
+                    CurrentParameters = new TemplateMatchingParams();
                     break;
 
                 default:

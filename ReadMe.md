@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Fifth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #51 적용.
+- Part D(템플릿 매칭 및 코너·특징점·GMF) 첫 번째 단계로 템플릿 매칭과 다중 객체 검출(Template Matching & NMS) 구현.
+- `Cv2.MatchTemplate()`(`CCoeffNormed`, `CCorrNormed`, `SqDiffNormed`) 응답 히트맵 시각화 및 IoU 기반 비최대 억제(NMS) 다중 부품 검출 기능 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Fourth Commit)
 **작성자:** indy  
 **검토자:** indy

@@ -1894,6 +1894,53 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 템플릿 매칭과 다중 객체 검출(NMS) 템플릿 (#51) -->
+        <DataTemplate DataType="{x:Type local:TemplateMatchingParams}">
+            <StackPanel>
+                <TextBlock Text="Template Matching &amp; Multi-NMS" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Match Mode (유사도 계산 방식)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding MatchModeSource}" SelectedItem="{Binding MatchMode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Display Mode (다중 검출 / 응답 히트맵)" Margin="0,8,0,0"/>
+                <ComboBox ItemsSource="{Binding DisplayModeSource}" SelectedItem="{Binding DisplayMode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Template ROI (X% / Y% / W% / H%)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Text="{Binding RoiXPercent}" Margin="0,0,3,0" TextAlignment="Center"/>
+                    <TextBox Grid.Column="1" Text="{Binding RoiYPercent}" Margin="0,0,3,0" TextAlignment="Center"/>
+                    <TextBox Grid.Column="2" Text="{Binding RoiWPercent}" Margin="0,0,3,0" TextAlignment="Center"/>
+                    <TextBox Grid.Column="3" Text="{Binding RoiHPercent}" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Score Threshold (일치 임계값)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0.30" Maximum="0.99" Value="{Binding ScoreThreshold}" VerticalAlignment="Center" TickFrequency="0.02" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding ScoreThreshold, StringFormat=F2}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="NMS IoU Threshold (중복 박스 억제)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0.05" Maximum="0.90" Value="{Binding NmsIouThreshold}" VerticalAlignment="Center" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding NmsIouThreshold, StringFormat=F2}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

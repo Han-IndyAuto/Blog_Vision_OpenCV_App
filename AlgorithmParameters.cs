@@ -2714,4 +2714,49 @@ namespace Vision_OpenCV_App
         public List<HuMatchMode> MatchModeSource { get; } = Enum.GetValues(typeof(HuMatchMode)).Cast<HuMatchMode>().ToList();
     }
 
+    // 템플릿 매칭 및 다중 객체 검출(NMS): 모드 열거형 (#51)
+    public enum TemplateMatchModeOption
+    {
+        CCoeffNormed, // 정규화 상관계수 (조명 변화에 가장 강건)
+        CCorrNormed,  // 정규화 상호상관
+        SqDiffNormed  // 정규화 제곱차 (0에 가까울수록 일치)
+    }
+
+    public enum TemplateDisplayMode
+    {
+        MultiDetectionNMS, // 임계값 + 비최대 억제(NMS) 다중 검출 결과
+        ResponseHeatmap    // MatchTemplate 유사도 응답 맵(Jet 히트맵)
+    }
+
+    // 템플릿 매칭과 다중 객체 검출 (Template Matching & NMS) 파라미터 클래스 (#51)
+    public class TemplateMatchingParams : AlgorithmParameters
+    {
+        private TemplateMatchModeOption _matchMode = TemplateMatchModeOption.CCoeffNormed;
+        public TemplateMatchModeOption MatchMode { get => _matchMode; set { if (_matchMode == value) return; _matchMode = value; OnPropertyChanged(); } }
+
+        private TemplateDisplayMode _displayMode = TemplateDisplayMode.MultiDetectionNMS;
+        public TemplateDisplayMode DisplayMode { get => _displayMode; set { if (_displayMode == value) return; _displayMode = value; OnPropertyChanged(); } }
+
+        private int _roiXPercent = 9;
+        public int RoiXPercent { get => _roiXPercent; set { _roiXPercent = Math.Clamp(value, 0, 90); OnPropertyChanged(); } }
+
+        private int _roiYPercent = 14;
+        public int RoiYPercent { get => _roiYPercent; set { _roiYPercent = Math.Clamp(value, 0, 90); OnPropertyChanged(); } }
+
+        private int _roiWPercent = 16;
+        public int RoiWPercent { get => _roiWPercent; set { _roiWPercent = Math.Clamp(value, 4, 50); OnPropertyChanged(); } }
+
+        private int _roiHPercent = 21;
+        public int RoiHPercent { get => _roiHPercent; set { _roiHPercent = Math.Clamp(value, 4, 50); OnPropertyChanged(); } }
+
+        private double _scoreThreshold = 0.80;
+        public double ScoreThreshold { get => _scoreThreshold; set { _scoreThreshold = Math.Round(Math.Clamp(value, 0.30, 0.99), 2); OnPropertyChanged(); } }
+
+        private double _nmsIouThreshold = 0.30;
+        public double NmsIouThreshold { get => _nmsIouThreshold; set { _nmsIouThreshold = Math.Round(Math.Clamp(value, 0.05, 0.90), 2); OnPropertyChanged(); } }
+
+        public List<TemplateMatchModeOption> MatchModeSource { get; } = Enum.GetValues(typeof(TemplateMatchModeOption)).Cast<TemplateMatchModeOption>().ToList();
+        public List<TemplateDisplayMode> DisplayModeSource { get; } = Enum.GetValues(typeof(TemplateDisplayMode)).Cast<TemplateDisplayMode>().ToList();
+    }
+
 }
