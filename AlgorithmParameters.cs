@@ -3122,4 +3122,30 @@ namespace Vision_OpenCV_App
         public List<BlobFeatureModeOption> ModeSource { get; } = Enum.GetValues(typeof(BlobFeatureModeOption)).Cast<BlobFeatureModeOption>().ToList();
     }
 
+    // 파노라마 사진 생성기 (Panorama Image Stitching): 모드 열거형 (#63)
+    public enum PanoramaModeOption
+    {
+        HomographyFeatherBlend, // SIFT + RANSAC Homography + 선형 알파 페더 블렌딩
+        OpenCvStitcherApi,      // OpenCV 고수준 Stitcher.Create(Panorama) 자동 합성
+        ShowFeatureMatches      // 좌·우 이미지 간 SIFT RANSAC Inlier 매칭선 시각화
+    }
+
+    // 파노라마 사진 생성기 파라미터 클래스 (#63)
+    public class PanoramaStitchingParams : AlgorithmParameters
+    {
+        private PanoramaModeOption _mode = PanoramaModeOption.HomographyFeatherBlend;
+        public PanoramaModeOption Mode { get => _mode; set { if (_mode == value) return; _mode = value; OnPropertyChanged(); } }
+
+        private string _rightImagePath = "";
+        public string RightImagePath { get => _rightImagePath; set { if (_rightImagePath == value) return; _rightImagePath = value; OnPropertyChanged(); } }
+
+        private double _ratioThreshold = 0.75;
+        public double RatioThreshold { get => _ratioThreshold; set { _ratioThreshold = Math.Round(Math.Clamp(value, 0.50, 0.90), 2); OnPropertyChanged(); } }
+
+        private int _featherBlendWidth = 50;
+        public int FeatherBlendWidth { get => _featherBlendWidth; set { _featherBlendWidth = Math.Clamp(value, 0, 120); OnPropertyChanged(); } }
+
+        public List<PanoramaModeOption> ModeSource { get; } = Enum.GetValues(typeof(PanoramaModeOption)).Cast<PanoramaModeOption>().ToList();
+    }
+
 }

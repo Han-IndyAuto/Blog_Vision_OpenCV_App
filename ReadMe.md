@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Seventeenth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #63 적용.
+- Part F 세 번째(실전 Example) 단계로 파노라마 사진 생성기(Panorama Image Stitching) 구현.
+- SIFT + BFMatcher Ratio Test + `Cv2.FindHomography(Ransac)` + `Cv2.WarpPerspective` 선형 페더 블렌딩(Feather Blending) 및 `Stitcher.Create(Panorama)` API 비교 기능 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Sixteenth Commit)
 **작성자:** indy  
 **검토자:** indy

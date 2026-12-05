@@ -2323,6 +2323,30 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 파노라마 사진 생성기 (Panorama Stitching) 템플릿 (#63) -->
+        <DataTemplate DataType="{x:Type local:PanoramaStitchingParams}">
+            <StackPanel>
+                <TextBlock Text="Panorama Photo Stitcher" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Stitching Mode (합성 방식)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding ModeSource}" SelectedItem="{Binding Mode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Ratio Test Thr / Feather Blend(px)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0.50" Maximum="0.90" Value="{Binding RatioThreshold}" VerticalAlignment="Center" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding RatioThreshold, StringFormat=F2}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="0" Maximum="120" Value="{Binding FeatherBlendWidth}" VerticalAlignment="Center" TickFrequency="10" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding FeatherBlendWidth}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

@@ -194,6 +194,7 @@ namespace Vision_OpenCV_App
                 "QR & Barcode Detection",
                 "Average Hash Matching",
                 "SimpleBlob & Feature2D (GFTT/AKAZE)",
+                "Panorama Stitching",
 
             };
         }
@@ -397,6 +398,10 @@ namespace Vision_OpenCV_App
 
                 case "SimpleBlob & Feature2D (GFTT/AKAZE)":
                     CurrentParameters = new SimpleBlobFeatureParams();
+                    break;
+
+                case "Panorama Stitching":
+                    CurrentParameters = new PanoramaStitchingParams();
                     break;
 
                 default:

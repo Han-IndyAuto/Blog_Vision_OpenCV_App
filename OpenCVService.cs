@@ -4114,6 +4114,142 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Panorama Stitching":
+                        {
+                            if (parameters is PanoramaStitchingParams panoParams)
+                            {
+                                using Mat leftBgr = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+
+                                Mat rightBgr;
+                                if (!string.IsNullOrWhiteSpace(panoParams.RightImagePath) && File.Exists(panoParams.RightImagePath))
+                                {
+                                    rightBgr = Cv2.ImRead(panoParams.RightImagePath, ImreadModes.Color);
+                                }
+                                else
+                                {
+                                    // 우측 이미지 미지정 시 입력 이미지 우측 65%를 추출해 자동 데모
+                                    int rx = (int)(leftBgr.Width * 0.35);
+                                    rightBgr = new Mat(leftBgr, new OpenCvSharp.Rect(rx, 0, leftBgr.Width - rx, leftBgr.Height)).Clone();
+                                }
+
+                                using (rightBgr)
+                                {
+                                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                                    if (panoParams.Mode == PanoramaModeOption.OpenCvStitcherApi)
+                                    {
+                                        using var stitcher = Stitcher.Create(Stitcher.Mode.Panorama);
+                                        using Mat pano = new Mat();
+                                        var status = stitcher.Stitch(new[] { leftBgr, rightBgr }, pano);
+                                        sw.Stop();
+                                        if (status == Stitcher.Status.OK && !pano.Empty())
+                                        {
+                                            _destImage = pano.Clone();
+                                            resultMessage += $": OpenCV Stitcher API OK -> {_destImage.Width}x{_destImage.Height} ({sw.Elapsed.TotalMilliseconds:F1}ms)";
+                                        }
+                                        else
+                                        {
+                                            _destImage = leftBgr.Clone();
+                                            resultMessage += $": OpenCV Stitcher API Status={status}";
+                                        }
+                                    }
+                                    else
+                                    {
+                                        using Mat grayL = new Mat();
+                                        using Mat grayR = new Mat();
+                                        Cv2.CvtColor(leftBgr, grayL, ColorConversionCodes.BGR2GRAY);
+                                        Cv2.CvtColor(rightBgr, grayR, ColorConversionCodes.BGR2GRAY);
+
+                                        using var sift = OpenCvSharp.Features2D.SIFT.Create(800);
+                                        using Mat descL = new Mat();
+                                        using Mat descR = new Mat();
+                                        sift.DetectAndCompute(grayL, null, out KeyPoint[] kpL, descL);
+                                        sift.DetectAndCompute(grayR, null, out KeyPoint[] kpR, descR);
+
+                                        using var matcher = new BFMatcher(NormTypes.L2);
+                                        DMatch[][] knn = matcher.KnnMatch(descR, descL, 2);
+                                        var good = new List<DMatch>();
+                                        foreach (var m in knn)
+                                        {
+                                            if (m.Length >= 2 && m[0].Distance < panoParams.RatioThreshold * m[1].Distance)
+                                                good.Add(m[0]);
+                                        }
+
+                                        if (good.Count >= 4)
+                                        {
+                                            var ptsR = good.Select(m => kpR[m.QueryIdx].Pt).ToArray();
+                                            var ptsL = good.Select(m => kpL[m.TrainIdx].Pt).ToArray();
+                                            using var inlierMask = new Mat();
+                                            using var H = Cv2.FindHomography(InputArray.Create(ptsR), InputArray.Create(ptsL), HomographyMethods.Ransac, 4.0, inlierMask);
+
+                                            int inliers = Cv2.CountNonZero(inlierMask);
+                                            if (panoParams.Mode == PanoramaModeOption.ShowFeatureMatches)
+                                            {
+                                                var inlierMatches = new List<DMatch>();
+                                                for (int i = 0; i < good.Count; i++)
+                                                    if (inlierMask.At<byte>(i, 0) != 0) inlierMatches.Add(good[i]);
+                                                _destImage = new Mat();
+                                                Cv2.DrawMatches(rightBgr, kpR, leftBgr, kpL, inlierMatches, _destImage, new Scalar(40, 230, 80), Scalar.All(-1), null, DrawMatchesFlags.NotDrawSinglePoints);
+                                                sw.Stop();
+                                                resultMessage += $": Panorama SIFT RANSAC Inliers={inliers}/{good.Count} ({sw.Elapsed.TotalMilliseconds:F1}ms)";
+                                            }
+                                            else
+                                            {
+                                                // 우측 이미지를 좌측 좌표계로 원근 투영 후 선형 페더 블렌딩
+                                                int outW = leftBgr.Width + rightBgr.Width;
+                                                int outH = Math.Max(leftBgr.Height, rightBgr.Height);
+                                                using Mat warpedR = new Mat();
+                                                Cv2.WarpPerspective(rightBgr, warpedR, H, new OpenCvSharp.Size(outW, outH));
+
+                                                Mat canvas = warpedR.Clone();
+                                                int blendW = Math.Min(panoParams.FeatherBlendWidth, leftBgr.Width / 2);
+                                                int solidW = leftBgr.Width - blendW;
+                                                leftBgr[new OpenCvSharp.Rect(0, 0, solidW, leftBgr.Height)].CopyTo(canvas[new OpenCvSharp.Rect(0, 0, solidW, leftBgr.Height)]);
+
+                                                // 이음새 경계 구간 선형 알파 블렌딩 (Feather Blending)
+                                                for (int x = solidW; x < leftBgr.Width; x++)
+                                                {
+                                                    double alpha = blendW > 0 ? 1.0 - (double)(x - solidW) / blendW : 1.0;
+                                                    for (int y = 0; y < leftBgr.Height; y++)
+                                                    {
+                                                        Vec3b pL = leftBgr.At<Vec3b>(y, x);
+                                                        Vec3b pR = warpedR.At<Vec3b>(y, x);
+                                                        if (pR.Item0 == 0 && pR.Item1 == 0 && pR.Item2 == 0)
+                                                            canvas.Set(y, x, pL);
+                                                        else
+                                                            canvas.Set(y, x, new Vec3b(
+                                                                (byte)(pL.Item0 * alpha + pR.Item0 * (1.0 - alpha)),
+                                                                (byte)(pL.Item1 * alpha + pR.Item1 * (1.0 - alpha)),
+                                                                (byte)(pL.Item2 * alpha + pR.Item2 * (1.0 - alpha))));
+                                                    }
+                                                }
+
+                                                // 우측 검은 여백 자동 크롭
+                                                using Mat cGray = new Mat();
+                                                Cv2.CvtColor(canvas, cGray, ColorConversionCodes.BGR2GRAY);
+                                                int maxX = leftBgr.Width;
+                                                for (int x = outW - 1; x >= leftBgr.Width; x--)
+                                                {
+                                                    if (Cv2.CountNonZero(cGray.Col(x)) > outH / 4) { maxX = x + 1; break; }
+                                                }
+                                                _destImage = new Mat(canvas, new OpenCvSharp.Rect(0, 0, Math.Min(maxX, outW), outH)).Clone();
+                                                canvas.Dispose();
+                                                sw.Stop();
+                                                resultMessage += $": Panorama Homography+Feather -> {_destImage.Width}x{_destImage.Height} (Inliers={inliers}, {sw.Elapsed.TotalMilliseconds:F1}ms)";
+                                            }
+                                        }
+                                        else
+                                        {
+                                            _destImage = leftBgr.Clone();
+                                            resultMessage += $": Panorama Failed (Good Matches={good.Count} < 4)";
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 
