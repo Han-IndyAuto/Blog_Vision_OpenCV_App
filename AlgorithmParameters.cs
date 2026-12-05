@@ -2548,4 +2548,54 @@ namespace Vision_OpenCV_App
         }
     }
 
+    // 최소 외접 도형 및 타원·직선 피팅: 표시 모드 열거형 (#48)
+    public enum BoundingShapeMode
+    {
+        MinAreaRectVsAxisRect,  // 회전 최소 외접 사각형(MinAreaRect) vs 축 정렬 사각형(BoundingRect)
+        CircleAndTriangle,      // 최소 외접원(MinEnclosingCircle) & 최소 외접 삼각형(MinEnclosingTriangle)
+        FitEllipseAndLine,      // 최소자승 타원 피팅(FitEllipse) & 중심 직선 피팅(FitLine)
+        AllCombined             // 모든 외접 도형 및 피팅 동시 비교
+    }
+
+    // 최소 외접 도형 및 타원·직선 피팅 (Bounding Shapes & Curve Fitting) 파라미터 클래스 (#48)
+    public class BoundingShapesParams : AlgorithmParameters
+    {
+        private BoundingShapeMode _shapeMode = BoundingShapeMode.MinAreaRectVsAxisRect;
+        public BoundingShapeMode ShapeMode
+        {
+            get => _shapeMode;
+            set { if (_shapeMode == value) return; _shapeMode = value; OnPropertyChanged(); }
+        }
+
+        private int _thresholdValue = 220;
+        public int ThresholdValue
+        {
+            get => _thresholdValue;
+            set { _thresholdValue = Math.Clamp(value, 1, 254); OnPropertyChanged(); }
+        }
+
+        private bool _invertBinary = true;
+        public bool InvertBinary
+        {
+            get => _invertBinary;
+            set { if (_invertBinary == value) return; _invertBinary = value; OnPropertyChanged(); }
+        }
+
+        private int _minArea = 500;
+        public int MinArea
+        {
+            get => _minArea;
+            set { _minArea = Math.Clamp(value, 50, 50000); OnPropertyChanged(); }
+        }
+
+        private bool _showMeasurements = true;
+        public bool ShowMeasurements
+        {
+            get => _showMeasurements;
+            set { if (_showMeasurements == value) return; _showMeasurements = value; OnPropertyChanged(); }
+        }
+
+        public List<BoundingShapeMode> ShapeModeSource { get; } = Enum.GetValues(typeof(BoundingShapeMode)).Cast<BoundingShapeMode>().ToList();
+    }
+
 }

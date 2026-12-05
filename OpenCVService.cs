@@ -2665,6 +2665,111 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Bounding Shapes & Fitting":
+                        if (parameters is BoundingShapesParams bsParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat gray = new Mat())
+                            using (Mat bin = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+                                ThresholdTypes thType = bsParams.InvertBinary ? ThresholdTypes.BinaryInv : ThresholdTypes.Binary;
+                                Cv2.Threshold(gray, bin, bsParams.ThresholdValue, 255, thType);
+
+                                Cv2.FindContours(bin, out OpenCvSharp.Point[][] contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
+
+                                _destImage = srcBgr.Clone();
+                                int count = 0;
+
+                                foreach (var cnt in contours)
+                                {
+                                    double area = Cv2.ContourArea(cnt);
+                                    if (area < bsParams.MinArea) continue;
+                                    count++;
+
+                                    var axisRect = Cv2.BoundingRect(cnt);
+                                    var minRect = Cv2.MinAreaRect(cnt);
+
+                                    if (bsParams.ShapeMode == BoundingShapeMode.MinAreaRectVsAxisRect ||
+                                        bsParams.ShapeMode == BoundingShapeMode.AllCombined)
+                                    {
+                                        // 1. 일반 축 정렬 사각형 (빨간색 얇은 선)
+                                        Cv2.Rectangle(_destImage, axisRect, new Scalar(0, 0, 220), 1);
+
+                                        // 2. 회전 최소 외접 사각형 (초록색 굵은 선)
+                                        Point2f[] boxPts = minRect.Points();
+                                        OpenCvSharp.Point[] polyPts = boxPts.Select(p => new OpenCvSharp.Point((int)Math.Round(p.X), (int)Math.Round(p.Y))).ToArray();
+                                        Cv2.Polylines(_destImage, new[] { polyPts }, true, new Scalar(0, 190, 0), 2, LineTypes.AntiAlias);
+
+                                        if (bsParams.ShowMeasurements && bsParams.ShapeMode == BoundingShapeMode.MinAreaRectVsAxisRect)
+                                        {
+                                            string txt = $"#{count} {minRect.Size.Width:F0}x{minRect.Size.Height:F0} ({minRect.Angle:F1}deg)";
+                                            Cv2.PutText(_destImage, txt, new OpenCvSharp.Point(axisRect.X, Math.Max(16, axisRect.Y - 4)),
+                                                HersheyFonts.HersheySimplex, 0.42, new Scalar(0, 120, 0), 1, LineTypes.AntiAlias);
+                                        }
+                                    }
+
+                                    if (bsParams.ShapeMode == BoundingShapeMode.CircleAndTriangle ||
+                                        bsParams.ShapeMode == BoundingShapeMode.AllCombined)
+                                    {
+                                        // 3. 최소 외접원 (파란/시안)
+                                        Cv2.MinEnclosingCircle(cnt, out Point2f cCenter, out float cRadius);
+                                        Cv2.Circle(_destImage, (int)Math.Round(cCenter.X), (int)Math.Round(cCenter.Y), (int)Math.Round(cRadius),
+                                            new Scalar(220, 130, 0), 2, LineTypes.AntiAlias);
+
+                                        // 4. 최소 외접 삼각형 (주황)
+                                        Cv2.MinEnclosingTriangle(cnt, out Point2f[] triPts);
+                                        if (triPts != null && triPts.Length == 3)
+                                        {
+                                            OpenCvSharp.Point[] triInt = triPts.Select(p => new OpenCvSharp.Point((int)Math.Round(p.X), (int)Math.Round(p.Y))).ToArray();
+                                            Cv2.Polylines(_destImage, new[] { triInt }, true, new Scalar(0, 140, 255), 2, LineTypes.AntiAlias);
+                                        }
+
+                                        if (bsParams.ShowMeasurements && bsParams.ShapeMode == BoundingShapeMode.CircleAndTriangle)
+                                        {
+                                            string txt = $"#{count} R:{cRadius:F1}px";
+                                            Cv2.PutText(_destImage, txt, new OpenCvSharp.Point((int)cCenter.X - 32, (int)cCenter.Y + 4),
+                                                HersheyFonts.HersheySimplex, 0.45, new Scalar(180, 70, 0), 1, LineTypes.AntiAlias);
+                                        }
+                                    }
+
+                                    if (bsParams.ShapeMode == BoundingShapeMode.FitEllipseAndLine ||
+                                        bsParams.ShapeMode == BoundingShapeMode.AllCombined)
+                                    {
+                                        // 5. 최소자승 타원 피팅 (마젠타, 점 5개 이상 필수)
+                                        if (cnt.Length >= 5)
+                                        {
+                                            RotatedRect ell = Cv2.FitEllipse(cnt);
+                                            Cv2.Ellipse(_destImage, ell, new Scalar(220, 0, 200), 2, LineTypes.AntiAlias);
+                                        }
+
+                                        // 6. 중심 직선 피팅 (FitLine, 파란색 직선)
+                                        Line2D line = Cv2.FitLine(cnt, DistanceTypes.L2, 0, 0.01, 0.01);
+                                        double halfSpan = Math.Max(axisRect.Width, axisRect.Height) * 0.55;
+                                        var p1 = new OpenCvSharp.Point((int)Math.Round(line.X1 - line.Vx * halfSpan), (int)Math.Round(line.Y1 - line.Vy * halfSpan));
+                                        var p2 = new OpenCvSharp.Point((int)Math.Round(line.X1 + line.Vx * halfSpan), (int)Math.Round(line.Y1 + line.Vy * halfSpan));
+                                        Cv2.Line(_destImage, p1, p2, new Scalar(255, 80, 0), 2, LineTypes.AntiAlias);
+
+                                        if (bsParams.ShowMeasurements && bsParams.ShapeMode == BoundingShapeMode.FitEllipseAndLine)
+                                        {
+                                            double lineAngle = Math.Atan2(line.Vy, line.Vx) * 180.0 / Math.PI;
+                                            string txt = $"#{count} Line:{lineAngle:F1}deg";
+                                            Cv2.PutText(_destImage, txt, new OpenCvSharp.Point((int)line.X1 - 45, (int)line.Y1 - 6),
+                                                HersheyFonts.HersheySimplex, 0.42, new Scalar(180, 0, 160), 1, LineTypes.AntiAlias);
+                                        }
+                                    }
+                                }
+
+                                resultMessage += $": Bounding Shapes ({bsParams.ShapeMode}) Analyzed={count} objects";
+                            }
+                        }
+                        break;
+
                 }
             });
 

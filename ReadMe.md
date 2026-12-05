@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Second Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #48 적용.
+- Part C(외곽선 기하학 및 형상 분석) 두 번째 단계로 최소 외접 도형 및 타원·직선 피팅(Bounding Shapes & Curve Fitting) 구현.
+- `Cv2.MinAreaRect()` vs `Cv2.BoundingRect()` 비교, `Cv2.MinEnclosingCircle()`·`Cv2.MinEnclosingTriangle()` 외접 도형 산출, `Cv2.FitEllipse()`·`Cv2.FitLine()` 최소자승 피팅 시각화 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (First Commit)
 **작성자:** indy  
 **검토자:** indy

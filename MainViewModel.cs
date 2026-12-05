@@ -179,6 +179,7 @@ namespace Vision_OpenCV_App
                 "GrabCut (Deep-Dive)",
                 "Mean Shift Filtering",
                 "Image Moments & Orientation",
+                "Bounding Shapes & Fitting",
 
             };
         }
@@ -322,6 +323,10 @@ namespace Vision_OpenCV_App
 
                 case "Image Moments & Orientation":
                     CurrentParameters = new ImageMomentsParams();
+                    break;
+
+                case "Bounding Shapes & Fitting":
+                    CurrentParameters = new BoundingShapesParams();
                     break;
 
                 default:
