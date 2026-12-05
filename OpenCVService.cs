@@ -3160,6 +3160,50 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Keypoints (SIFT / ORB / FAST)":
+                        if (parameters is KeypointDetectorParams kpParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat gray = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+
+                                KeyPoint[] keypoints;
+                                var sw = System.Diagnostics.Stopwatch.StartNew();
+
+                                if (kpParams.Detector == KeypointDetectorType.SIFT)
+                                {
+                                    using var sift = OpenCvSharp.Features2D.SIFT.Create(kpParams.MaxFeatures);
+                                    keypoints = sift.Detect(gray);
+                                }
+                                else if (kpParams.Detector == KeypointDetectorType.ORB)
+                                {
+                                    using var orb = ORB.Create(kpParams.MaxFeatures);
+                                    keypoints = orb.Detect(gray);
+                                }
+                                else
+                                {
+                                    using var fast = FastFeatureDetector.Create(kpParams.FastThreshold, true);
+                                    keypoints = fast.Detect(gray);
+                                }
+                                sw.Stop();
+
+                                _destImage = new Mat();
+                                DrawMatchesFlags drawFlags = kpParams.DrawRichKeypoints
+                                    ? DrawMatchesFlags.DrawRichKeypoints
+                                    : DrawMatchesFlags.Default;
+
+                                Cv2.DrawKeypoints(srcBgr, keypoints, _destImage, Scalar.All(-1), drawFlags);
+                                resultMessage += $": {kpParams.Detector} Keypoints={keypoints.Length} ({sw.Elapsed.TotalMilliseconds:F1}ms, Rich={kpParams.DrawRichKeypoints})";
+                            }
+                        }
+                        break;
+
                 }
             });
 

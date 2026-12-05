@@ -2794,4 +2794,30 @@ namespace Vision_OpenCV_App
         public List<CornerDetectorMethod> MethodSource { get; } = Enum.GetValues(typeof(CornerDetectorMethod)).Cast<CornerDetectorMethod>().ToList();
     }
 
+    // 스케일·회전 불변 특징점 검출: 검출기 선택 열거형 (#53)
+    public enum KeypointDetectorType
+    {
+        SIFT, // DoG 스케일 공간 극값 + 128차원 실수 기술자 (최고 정밀도)
+        ORB,  // Oriented FAST + Rotated BRIEF (초고속 이진 특징점)
+        FAST  // 16픽셀 원형 밝기 비교 초고속 코너 검출기
+    }
+
+    // 스케일·회전 불변 특징점 검출 (SIFT / ORB / FAST) 파라미터 클래스 (#53)
+    public class KeypointDetectorParams : AlgorithmParameters
+    {
+        private KeypointDetectorType _detector = KeypointDetectorType.SIFT;
+        public KeypointDetectorType Detector { get => _detector; set { if (_detector == value) return; _detector = value; OnPropertyChanged(); } }
+
+        private int _maxFeatures = 200;
+        public int MaxFeatures { get => _maxFeatures; set { _maxFeatures = Math.Clamp(value, 20, 2000); OnPropertyChanged(); } }
+
+        private int _fastThreshold = 35;
+        public int FastThreshold { get => _fastThreshold; set { _fastThreshold = Math.Clamp(value, 5, 100); OnPropertyChanged(); } }
+
+        private bool _drawRichKeypoints = true;
+        public bool DrawRichKeypoints { get => _drawRichKeypoints; set { if (_drawRichKeypoints == value) return; _drawRichKeypoints = value; OnPropertyChanged(); } }
+
+        public List<KeypointDetectorType> DetectorSource { get; } = Enum.GetValues(typeof(KeypointDetectorType)).Cast<KeypointDetectorType>().ToList();
+    }
+
 }

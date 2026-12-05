@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Seventh Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #53 적용.
+- Part D 세 번째 단계로 스케일·회전 불변 특징점 검출(SIFT / ORB / FAST) 구현.
+- `SIFT.Create()`, `ORB.Create()`, `FastFeatureDetector.Create()` 성능 비교 및 `Cv2.DrawKeypoints()`(`DrawRichKeypoints`) 스케일 반경·방향 각도 시각화 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Sixth Commit)
 **작성자:** indy  
 **검토자:** indy

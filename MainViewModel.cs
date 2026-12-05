@@ -184,6 +184,7 @@ namespace Vision_OpenCV_App
                 "Hu Moments Shape Matching",
                 "Template Matching (NMS)",
                 "Corner Detection (Sub-pixel)",
+                "Keypoints (SIFT / ORB / FAST)",
 
             };
         }
@@ -347,6 +348,10 @@ namespace Vision_OpenCV_App
 
                 case "Corner Detection (Sub-pixel)":
                     CurrentParameters = new CornerDetectionParams();
+                    break;
+
+                case "Keypoints (SIFT / ORB / FAST)":
+                    CurrentParameters = new KeypointDetectorParams();
                     break;
 
                 default:
