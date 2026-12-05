@@ -180,6 +180,7 @@ namespace Vision_OpenCV_App
                 "Mean Shift Filtering",
                 "Image Moments & Orientation",
                 "Bounding Shapes & Fitting",
+                "Polygon & Convexity Defects",
 
             };
         }
@@ -327,6 +328,10 @@ namespace Vision_OpenCV_App
 
                 case "Bounding Shapes & Fitting":
                     CurrentParameters = new BoundingShapesParams();
+                    break;
+
+                case "Polygon & Convexity Defects":
+                    CurrentParameters = new PolygonConvexityParams();
                     break;
 
                 default:

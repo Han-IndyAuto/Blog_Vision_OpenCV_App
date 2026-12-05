@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Third Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #49 적용.
+- Part C(외곽선 기하학 및 형상 분석) 세 번째 단계로 다각형 근사화 및 볼록 껍질·오목 결함(Polygon Approx & Convexity Defects) 구현.
+- `Cv2.ApproxPolyDP()` 기반 삼각형·사각형·오각형·육각형·원 자동 분류 및 `Cv2.ConvexHull()`, `Cv2.ConvexityDefects()` 기반 오목 깊이(px) 검출·파손 결함 시각화 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Second Commit)
 **작성자:** indy  
 **검토자:** indy

@@ -2770,6 +2770,113 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Polygon & Convexity Defects":
+                        if (parameters is PolygonConvexityParams pcParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat gray = new Mat())
+                            using (Mat bin = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+                                ThresholdTypes thType = pcParams.InvertBinary ? ThresholdTypes.BinaryInv : ThresholdTypes.Binary;
+                                Cv2.Threshold(gray, bin, pcParams.ThresholdValue, 255, thType);
+
+                                Cv2.FindContours(bin, out OpenCvSharp.Point[][] contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
+
+                                _destImage = srcBgr.Clone();
+                                int objCount = 0;
+                                int totalDefects = 0;
+
+                                foreach (var cnt in contours)
+                                {
+                                    double area = Cv2.ContourArea(cnt);
+                                    if (area < pcParams.MinArea) continue;
+                                    objCount++;
+
+                                    var rect = Cv2.BoundingRect(cnt);
+                                    double peri = Cv2.ArcLength(cnt, true);
+                                    OpenCvSharp.Point[] approx = Cv2.ApproxPolyDP(cnt, pcParams.EpsilonRatio * peri, true);
+                                    bool isConvex = Cv2.IsContourConvex(approx);
+
+                                    string shapeName;
+                                    if (!isConvex)
+                                    {
+                                        shapeName = $"Concave({approx.Length}v)";
+                                    }
+                                    else if (approx.Length == 3) shapeName = "Triangle";
+                                    else if (approx.Length == 4)
+                                    {
+                                        double ar = (double)rect.Width / Math.Max(1, rect.Height);
+                                        shapeName = (ar >= 0.88 && ar <= 1.12) ? "Square" : "Rectangle";
+                                    }
+                                    else if (approx.Length == 5) shapeName = "Pentagon";
+                                    else if (approx.Length == 6) shapeName = "Hexagon";
+                                    else shapeName = "Circle";
+
+                                    if (pcParams.Mode == PolygonConvexityMode.PolygonClassification ||
+                                        pcParams.Mode == PolygonConvexityMode.CombinedAll)
+                                    {
+                                        Cv2.Polylines(_destImage, new[] { approx }, true, new Scalar(0, 190, 0), 2, LineTypes.AntiAlias);
+                                        foreach (var pt in approx)
+                                            Cv2.Circle(_destImage, pt, 4, new Scalar(255, 80, 0), -1);
+
+                                        Cv2.PutText(_destImage, shapeName, new OpenCvSharp.Point(rect.X, Math.Max(16, rect.Y - 6)),
+                                            HersheyFonts.HersheySimplex, 0.48, new Scalar(0, 130, 0), 2, LineTypes.AntiAlias);
+                                    }
+
+                                    if (pcParams.Mode == PolygonConvexityMode.ConvexHullAndDefects ||
+                                        pcParams.Mode == PolygonConvexityMode.CombinedAll)
+                                    {
+                                        // 1. 볼록 껍질 (ConvexHull, 주황/노랑 외곽선)
+                                        OpenCvSharp.Point[] hullPts = Cv2.ConvexHull(cnt);
+                                        Cv2.Polylines(_destImage, new[] { hullPts }, true, new Scalar(0, 165, 255), 2, LineTypes.AntiAlias);
+
+                                        // 2. 오목 결함 (ConvexityDefects) 깊이 계산
+                                        int[] hullIndices = Cv2.ConvexHullIndices(cnt);
+                                        int objDefects = 0;
+                                        double maxDepth = 0.0;
+
+                                        if (hullIndices.Length >= 3 && cnt.Length >= 4)
+                                        {
+                                            Vec4i[] defects = Cv2.ConvexityDefects(cnt, hullIndices);
+                                            foreach (var d in defects)
+                                            {
+                                                double depthPx = d.Item3 / 256.0; // 고정소수점(1/256 px) -> 실수 px
+                                                if (depthPx < pcParams.MinDefectDepthPx) continue;
+
+                                                objDefects++;
+                                                totalDefects++;
+                                                if (depthPx > maxDepth) maxDepth = depthPx;
+
+                                                var startPt = cnt[d.Item0];
+                                                var endPt = cnt[d.Item1];
+                                                var farPt = cnt[d.Item2];
+                                                var midPt = new OpenCvSharp.Point((startPt.X + endPt.X) / 2, (startPt.Y + endPt.Y) / 2);
+
+                                                Cv2.Line(_destImage, midPt, farPt, new Scalar(220, 0, 220), 2, LineTypes.AntiAlias);
+                                                Cv2.Circle(_destImage, farPt, 5, new Scalar(0, 0, 255), -1);
+                                            }
+                                        }
+
+                                        if (objDefects > 0)
+                                        {
+                                            string defTxt = $"Defects:{objDefects} (Max:{maxDepth:F1}px)";
+                                            Cv2.PutText(_destImage, defTxt, new OpenCvSharp.Point(rect.X, Math.Min(_destImage.Rows - 8, rect.Bottom + 16)),
+                                                HersheyFonts.HersheySimplex, 0.42, new Scalar(0, 0, 210), 1, LineTypes.AntiAlias);
+                                        }
+                                    }
+                                }
+
+                                resultMessage += $": Polygon & Convexity ({pcParams.Mode}, eps={pcParams.EpsilonRatio:F3}) Objects={objCount}, Defects={totalDefects}";
+                            }
+                        }
+                        break;
+
                 }
             });
 

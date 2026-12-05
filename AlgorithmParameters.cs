@@ -2598,4 +2598,62 @@ namespace Vision_OpenCV_App
         public List<BoundingShapeMode> ShapeModeSource { get; } = Enum.GetValues(typeof(BoundingShapeMode)).Cast<BoundingShapeMode>().ToList();
     }
 
+    // 다각형 근사화 및 볼록 껍질·오목 결함: 표시 모드 열거형 (#49)
+    public enum PolygonConvexityMode
+    {
+        PolygonClassification, // ApproxPolyDP 기반 꼭짓점 추출 및 도형 자동 분류
+        ConvexHullAndDefects,  // ConvexHull 및 ConvexityDefects 오목 결함 깊이 검출
+        CombinedAll            // 다각형 분류 + 볼록 껍질 + 오목 결함 동시 표시
+    }
+
+    // 다각형 근사화 및 볼록 껍질·오목 결함 (Polygon Approx & Convexity Defects) 파라미터 클래스 (#49)
+    public class PolygonConvexityParams : AlgorithmParameters
+    {
+        private PolygonConvexityMode _mode = PolygonConvexityMode.CombinedAll;
+        public PolygonConvexityMode Mode
+        {
+            get => _mode;
+            set { if (_mode == value) return; _mode = value; OnPropertyChanged(); }
+        }
+
+        private int _thresholdValue = 180;
+        public int ThresholdValue
+        {
+            get => _thresholdValue;
+            set { _thresholdValue = Math.Clamp(value, 1, 254); OnPropertyChanged(); }
+        }
+
+        private bool _invertBinary = true;
+        public bool InvertBinary
+        {
+            get => _invertBinary;
+            set { if (_invertBinary == value) return; _invertBinary = value; OnPropertyChanged(); }
+        }
+
+        // Douglas-Peucker 근사화 정밀도 비율 (epsilon = EpsilonRatio * ArcLength)
+        private double _epsilonRatio = 0.02;
+        public double EpsilonRatio
+        {
+            get => _epsilonRatio;
+            set { _epsilonRatio = Math.Round(Math.Clamp(value, 0.005, 0.08), 3); OnPropertyChanged(); }
+        }
+
+        // 오목 결함(Convexity Defect) 최소 깊이 필터 (px)
+        private double _minDefectDepthPx = 6.0;
+        public double MinDefectDepthPx
+        {
+            get => _minDefectDepthPx;
+            set { _minDefectDepthPx = Math.Round(Math.Clamp(value, 1.0, 60.0), 1); OnPropertyChanged(); }
+        }
+
+        private int _minArea = 400;
+        public int MinArea
+        {
+            get => _minArea;
+            set { _minArea = Math.Clamp(value, 50, 50000); OnPropertyChanged(); }
+        }
+
+        public List<PolygonConvexityMode> ModeSource { get; } = Enum.GetValues(typeof(PolygonConvexityMode)).Cast<PolygonConvexityMode>().ToList();
+    }
+
 }
