@@ -2255,6 +2255,36 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 평균 해시 매칭 (Average Hash / dHash Matching) 템플릿 (#61) -->
+        <DataTemplate DataType="{x:Type local:AverageHashParams}">
+            <StackPanel>
+                <TextBlock Text="Average Hash &amp; dHash Matching" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Hash Algorithm (해시 알고리즘)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding ModeSource}" SelectedItem="{Binding Mode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Hash Grid Size (8=64bit / 16=256bit)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="45"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="8" Maximum="16" Value="{Binding HashSize}" VerticalAlignment="Center" TickFrequency="8" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding HashSize}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Max Hamming Distance (유사 판정 임계)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="45"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="1" Maximum="64" Value="{Binding MaxHammingDistance}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding MaxHammingDistance}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

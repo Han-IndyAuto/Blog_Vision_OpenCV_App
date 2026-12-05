@@ -192,6 +192,7 @@ namespace Vision_OpenCV_App
                 "Non-Local Means Denoising",
                 "1D Edge Caliper Metrology",
                 "QR & Barcode Detection",
+                "Average Hash Matching",
 
             };
         }
@@ -387,6 +388,10 @@ namespace Vision_OpenCV_App
 
                 case "QR & Barcode Detection":
                     CurrentParameters = new QrBarcodeParams();
+                    break;
+
+                case "Average Hash Matching":
+                    CurrentParameters = new AverageHashParams();
                     break;
 
                 default:

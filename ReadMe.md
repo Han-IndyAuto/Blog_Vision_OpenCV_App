@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Fifteenth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #61 적용.
+- Part F 첫 번째 단계로 평균 해시(Average Hash) 및 차분 해시(dHash) 기반 유사 이미지 검색 구현.
+- 64-bit / 256-bit 이미지 지문(Fingerprint) 생성, 해밍 거리(Hamming Distance) 유사도 판정 및 2×2 후보 비교 대시보드·지문 비트맵 시각화 기능 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Fourteenth Commit)
 **작성자:** indy  
 **검토자:** indy

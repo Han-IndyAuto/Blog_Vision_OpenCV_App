@@ -3880,6 +3880,175 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Average Hash Matching":
+                        {
+                            if (parameters is AverageHashParams hashParams)
+                            {
+                                using Mat srcBgr = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+
+                                int hs = hashParams.HashSize;
+                                int totalBits = hs * hs;
+                                bool useDHash = hashParams.Mode == ImageHashModeOption.DifferenceHash_dHash;
+
+                                bool[] ComputeHashBits(Mat imgBgr, out Mat smallGray)
+                                {
+                                    using Mat gray = new Mat();
+                                    Cv2.CvtColor(imgBgr, gray, ColorConversionCodes.BGR2GRAY);
+                                    bool[] bits = new bool[hs * hs];
+                                    if (useDHash)
+                                    {
+                                        smallGray = new Mat();
+                                        Cv2.Resize(gray, smallGray, new OpenCvSharp.Size(hs + 1, hs), 0, 0, InterpolationFlags.Area);
+                                        int idx = 0;
+                                        for (int y = 0; y < hs; y++)
+                                            for (int x = 0; x < hs; x++)
+                                                bits[idx++] = smallGray.At<byte>(y, x + 1) > smallGray.At<byte>(y, x);
+                                    }
+                                    else
+                                    {
+                                        smallGray = new Mat();
+                                        Cv2.Resize(gray, smallGray, new OpenCvSharp.Size(hs, hs), 0, 0, InterpolationFlags.Area);
+                                        double meanVal = Cv2.Mean(smallGray).Val0;
+                                        int idx = 0;
+                                        for (int y = 0; y < hs; y++)
+                                            for (int x = 0; x < hs; x++)
+                                                bits[idx++] = smallGray.At<byte>(y, x) >= meanVal;
+                                    }
+                                    return bits;
+                                }
+
+                                int HammingDist(bool[] a, bool[] b)
+                                {
+                                    int d = 0;
+                                    for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) d++;
+                                    return d;
+                                }
+
+                                string BitsToHex(bool[] bits)
+                                {
+                                    var sb = new System.Text.StringBuilder();
+                                    for (int i = 0; i < Math.Min(64, bits.Length); i += 4)
+                                    {
+                                        int v = (bits[i] ? 8 : 0) | (bits[i + 1] ? 4 : 0) | (bits[i + 2] ? 2 : 0) | (bits[i + 3] ? 1 : 0);
+                                        sb.Append(v.ToString("X"));
+                                    }
+                                    return sb.ToString();
+                                }
+
+                                bool[] queryBits = ComputeHashBits(srcBgr, out Mat querySmall);
+                                string queryHex = BitsToHex(queryBits);
+
+                                if (hashParams.Mode == ImageHashModeOption.HashFingerprintView)
+                                {
+                                    // 좌: 원본, 중: 8x8/16x16 축소 그레이스케일, 우: 이진 해시 비트맵 확대 시각화
+                                    int cell = 240;
+                                    _destImage = new Mat(310, cell * 3 + 40, MatType.CV_8UC3, new Scalar(28, 32, 38));
+
+                                    using Mat qResized = new Mat();
+                                    Cv2.Resize(srcBgr, qResized, new OpenCvSharp.Size(cell, cell));
+                                    qResized.CopyTo(new Mat(_destImage, new OpenCvSharp.Rect(10, 48, cell, cell)));
+                                    Cv2.PutText(_destImage, "1. Query Image", new OpenCvSharp.Point(16, 32), HersheyFonts.HersheySimplex, 0.58, Scalar.White, 1, LineTypes.AntiAlias);
+
+                                    using Mat smallShow = new Mat();
+                                    Cv2.Resize(querySmall, smallShow, new OpenCvSharp.Size(cell, cell), 0, 0, InterpolationFlags.Nearest);
+                                    using Mat smallBgr = new Mat();
+                                    Cv2.CvtColor(smallShow, smallBgr, ColorConversionCodes.GRAY2BGR);
+                                    smallBgr.CopyTo(new Mat(_destImage, new OpenCvSharp.Rect(cell + 20, 48, cell, cell)));
+                                    Cv2.PutText(_destImage, $"2. {hs}x{hs} Downsampled Gray", new OpenCvSharp.Point(cell + 24, 32), HersheyFonts.HersheySimplex, 0.55, new Scalar(120, 220, 255), 1, LineTypes.AntiAlias);
+
+                                    using Mat bitMat = new Mat(hs, hs, MatType.CV_8UC1);
+                                    for (int y = 0; y < hs; y++)
+                                        for (int x = 0; x < hs; x++)
+                                            bitMat.Set(y, x, queryBits[y * hs + x] ? (byte)255 : (byte)0);
+                                    using Mat bitShow = new Mat();
+                                    Cv2.Resize(bitMat, bitShow, new OpenCvSharp.Size(cell, cell), 0, 0, InterpolationFlags.Nearest);
+                                    using Mat bitBgr = new Mat();
+                                    Cv2.CvtColor(bitShow, bitBgr, ColorConversionCodes.GRAY2BGR);
+                                    bitBgr.CopyTo(new Mat(_destImage, new OpenCvSharp.Rect(cell * 2 + 30, 48, cell, cell)));
+                                    Cv2.PutText(_destImage, $"3. {totalBits}-bit Hash ({queryHex})", new OpenCvSharp.Point(cell * 2 + 32, 32), HersheyFonts.HersheySimplex, 0.46, new Scalar(80, 240, 120), 1, LineTypes.AntiAlias);
+
+                                    querySmall.Dispose();
+                                    resultMessage += $": aHash {hs}x{hs} ({totalBits}-bit) Hex=0x{queryHex}";
+                                }
+                                else
+                                {
+                                    // 비교 후보 4종 로드(폴더 지정 시) 또는 실시간 변형 후보 4종 생성
+                                    var candidates = new List<(string Label, Mat Img)>();
+                                    if (!string.IsNullOrWhiteSpace(hashParams.CompareFolder) && Directory.Exists(hashParams.CompareFolder))
+                                    {
+                                        foreach (var f in Directory.GetFiles(hashParams.CompareFolder).Where(x => x.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || x.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)).OrderBy(x => x).Take(4))
+                                        {
+                                            Mat m = Cv2.ImRead(f, ImreadModes.Color);
+                                            if (!m.Empty()) candidates.Add((Path.GetFileNameWithoutExtension(f), m));
+                                        }
+                                    }
+
+                                    if (candidates.Count == 0)
+                                    {
+                                        // 1) 밝기/대비 변경 + 리사이즈 복원 (동일 이미지)
+                                        Mat c1 = new Mat();
+                                        srcBgr.ConvertTo(c1, -1, 1.15, 18);
+                                        Cv2.GaussianBlur(c1, c1, new OpenCvSharp.Size(5, 5), 1.2);
+                                        candidates.Add(("Bright+Blur (Same)", c1));
+
+                                        // 2) 소폭 크롭 후 리사이즈 (거의 동일)
+                                        Mat c2 = new Mat(srcBgr, new OpenCvSharp.Rect(srcBgr.Width / 20, srcBgr.Height / 20, srcBgr.Width * 9 / 10, srcBgr.Height * 9 / 10)).Clone();
+                                        candidates.Add(("Cropped 90% (Similar)", c2));
+
+                                        // 3) 좌우 반전 (구조 반전)
+                                        Mat c3 = new Mat();
+                                        Cv2.Flip(srcBgr, c3, FlipMode.Y);
+                                        candidates.Add(("Flipped-H (Mirrored)", c3));
+
+                                        // 4) 90도 회전 + 색반전 (전혀 다른 패턴)
+                                        Mat c4 = new Mat();
+                                        Cv2.Rotate(srcBgr, c4, RotateFlags.Rotate90Clockwise);
+                                        Cv2.BitwiseNot(c4, c4);
+                                        candidates.Add(("Rot90+Invert (Different)", c4));
+                                    }
+
+                                    // 2x2 비교 대시보드 렌더링
+                                    int cw = 350, ch = 220;
+                                    _destImage = new Mat(ch * 2 + 50, cw * 2 + 30, MatType.CV_8UC3, new Scalar(24, 28, 34));
+                                    string algoTag = useDHash ? "dHash" : "aHash";
+                                    Cv2.PutText(_destImage, $"Query {algoTag} ({hs}x{hs}={totalBits}bit): 0x{queryHex}  |  Match Thr <= {hashParams.MaxHammingDistance}", new OpenCvSharp.Point(15, 28), HersheyFonts.HersheySimplex, 0.56, new Scalar(220, 235, 250), 1, LineTypes.AntiAlias);
+
+                                    int matchCount = 0;
+                                    int bestDist = int.MaxValue;
+                                    for (int i = 0; i < candidates.Count && i < 4; i++)
+                                    {
+                                        var (label, cImg) = candidates[i];
+                                        bool[] cBits = ComputeHashBits(cImg, out Mat cSmall);
+                                        cSmall.Dispose();
+                                        int dist = HammingDist(queryBits, cBits);
+                                        double sim = (1.0 - (double)dist / totalBits) * 100.0;
+                                        bool isMatch = dist <= hashParams.MaxHammingDistance;
+                                        if (isMatch) matchCount++;
+                                        if (dist < bestDist) bestDist = dist;
+
+                                        int gx = (i % 2) * (cw + 10) + 10;
+                                        int gy = (i / 2) * (ch + 10) + 42;
+                                        using Mat thumb = new Mat();
+                                        Cv2.Resize(cImg, thumb, new OpenCvSharp.Size(cw, ch - 38));
+                                        thumb.CopyTo(new Mat(_destImage, new OpenCvSharp.Rect(gx, gy + 34, cw, ch - 38)));
+
+                                        Scalar badgeCol = isMatch ? new Scalar(40, 190, 70) : new Scalar(50, 70, 210);
+                                        Cv2.Rectangle(_destImage, new OpenCvSharp.Rect(gx, gy, cw, 32), badgeCol, -1);
+                                        Cv2.Rectangle(_destImage, new OpenCvSharp.Rect(gx, gy, cw, ch - 4), badgeCol, 2);
+                                        string status = isMatch ? "MATCH" : "DIFF";
+                                        Cv2.PutText(_destImage, $"{label} | d={dist}/{totalBits} ({sim:F1}%) [{status}]", new OpenCvSharp.Point(gx + 6, gy + 21), HersheyFonts.HersheySimplex, 0.41, Scalar.White, 1, LineTypes.AntiAlias);
+                                        cImg.Dispose();
+                                    }
+
+                                    querySmall.Dispose();
+                                    resultMessage += $": {algoTag} ({totalBits}bit) Matches={matchCount}/4, BestDist={bestDist} (Thr<={hashParams.MaxHammingDistance})";
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

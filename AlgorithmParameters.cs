@@ -3057,4 +3057,37 @@ namespace Vision_OpenCV_App
         public List<QrBarcodeModeOption> ModeSource { get; } = Enum.GetValues(typeof(QrBarcodeModeOption)).Cast<QrBarcodeModeOption>().ToList();
     }
 
+    // 평균 해시 / 차분 해시 유사 이미지 검색 (Average Hash & dHash Matching): 알고리즘 열거형 (#61)
+    public enum ImageHashModeOption
+    {
+        AverageHash_aHash,     // 평균 밝기 기준 64/256-bit 평균 해시 (aHash) + 4후보 유사도 비교
+        DifferenceHash_dHash,  // 인접 픽셀 밝기 기울기 기반 차분 해시 (dHash) + 4후보 유사도 비교
+        HashFingerprintView    // 쿼리 이미지의 축소 그레이스케일 + 이진 해시 비트맵 확대 시각화
+    }
+
+    // 평균 해시 매칭 (Average Hash / dHash) 파라미터 클래스 (#61)
+    public class AverageHashParams : AlgorithmParameters
+    {
+        private ImageHashModeOption _mode = ImageHashModeOption.AverageHash_aHash;
+        public ImageHashModeOption Mode { get => _mode; set { if (_mode == value) return; _mode = value; OnPropertyChanged(); } }
+
+        // 해시 그리드 크기 (8 -> 64bit, 16 -> 256bit)
+        private int _hashSize = 8;
+        public int HashSize
+        {
+            get => _hashSize;
+            set { _hashSize = value <= 12 ? 8 : 16; OnPropertyChanged(); }
+        }
+
+        // 유사 이미지 판정 최대 해밍 거리 임계값
+        private int _maxHammingDistance = 12;
+        public int MaxHammingDistance { get => _maxHammingDistance; set { _maxHammingDistance = Math.Clamp(value, 1, 64); OnPropertyChanged(); } }
+
+        // 비교 후보 폴더 경로 (비어 있으면 내장 변형 후보 4종 자동 생성 비교)
+        private string _compareFolder = "";
+        public string CompareFolder { get => _compareFolder; set { if (_compareFolder == value) return; _compareFolder = value; OnPropertyChanged(); } }
+
+        public List<ImageHashModeOption> ModeSource { get; } = Enum.GetValues(typeof(ImageHashModeOption)).Cast<ImageHashModeOption>().ToList();
+    }
+
 }
