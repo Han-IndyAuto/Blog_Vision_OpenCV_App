@@ -4351,6 +4351,149 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Optical Flow (LK / Farneback)":
+                        {
+                            if (parameters is OpticalFlowParams ofParams)
+                            {
+                                using Mat bgBase = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+                                int w = bgBase.Width, h = bgBase.Height;
+
+                                // 텍스처가 풍부한 이동 셔틀 2대(상단 우향, 하단 좌향)를 포함하는 16프레임 시퀀스 생성 함수
+                                Mat RenderFlowFrame(int f)
+                                {
+                                    Mat frame = bgBase.Clone();
+                                    int x1 = 90 + f * 16;
+                                    int y1 = (int)(h * 0.28 + Math.Sin(f * 0.25) * 20);
+                                    Cv2.Rectangle(frame, new OpenCvSharp.Rect(x1, y1, 90, 56), new Scalar(35, 95, 210), -1);
+                                    for (int r = 0; r < 3; r++)
+                                        for (int c = 0; c < 4; c++)
+                                            if ((r + c) % 2 == 0)
+                                                Cv2.Rectangle(frame, new OpenCvSharp.Rect(x1 + 9 + c * 18, y1 + 8 + r * 14, 14, 10), new Scalar(240, 245, 250), -1);
+
+                                    int x2 = w - 180 - f * 14;
+                                    int y2 = (int)(h * 0.64 - Math.Sin(f * 0.22) * 18);
+                                    Cv2.Rectangle(frame, new OpenCvSharp.Rect(x2, y2, 86, 54), new Scalar(200, 110, 30), -1);
+                                    for (int r = 0; r < 3; r++)
+                                        for (int c = 0; c < 4; c++)
+                                            if ((r + c) % 2 == 1)
+                                                Cv2.Rectangle(frame, new OpenCvSharp.Rect(x2 + 8 + c * 18, y2 + 7 + r * 14, 14, 10), new Scalar(235, 245, 255), -1);
+                                    return frame;
+                                }
+
+                                var sw = System.Diagnostics.Stopwatch.StartNew();
+                                if (ofParams.Mode == OpticalFlowModeOption.LucasKanade_SparseTracks)
+                                {
+                                    using Mat f0 = RenderFlowFrame(0);
+                                    using Mat prevGray = new Mat();
+                                    Cv2.CvtColor(f0, prevGray, ColorConversionCodes.BGR2GRAY);
+
+                                    Point2f[] prevPts = Cv2.GoodFeaturesToTrack(prevGray, ofParams.MaxCorners, 0.05, 8, null, 5, false, 0.04);
+                                    var trails = prevPts.Select(pt => new List<Point2f> { pt }).ToList();
+
+                                    Mat curFrame = f0.Clone();
+                                    for (int f = 1; f < 16; f++)
+                                    {
+                                        curFrame.Dispose();
+                                        curFrame = RenderFlowFrame(f);
+                                        using Mat curGray = new Mat();
+                                        Cv2.CvtColor(curFrame, curGray, ColorConversionCodes.BGR2GRAY);
+
+                                        Point2f[] nextPts = Array.Empty<Point2f>();
+                                        Cv2.CalcOpticalFlowPyrLK(prevGray, curGray, prevPts, ref nextPts, out byte[] status, out float[] err,
+                                            new OpenCvSharp.Size(ofParams.WinSize, ofParams.WinSize), 3,
+                                            new TermCriteria(CriteriaTypes.Eps | CriteriaTypes.MaxIter, 20, 0.03));
+
+                                        for (int i = 0; i < prevPts.Length; i++)
+                                        {
+                                            if (status[i] == 1 && nextPts[i].X >= 0 && nextPts[i].X < w && nextPts[i].Y >= 0 && nextPts[i].Y < h)
+                                                trails[i].Add(nextPts[i]);
+                                        }
+                                        prevPts = nextPts;
+                                        curGray.CopyTo(prevGray);
+                                    }
+                                    sw.Stop();
+
+                                    _destImage = curFrame.Clone();
+                                    curFrame.Dispose();
+                                    int movingTracks = 0;
+                                    double totalDisp = 0;
+                                    foreach (var tr in trails)
+                                    {
+                                        if (tr.Count < 2) continue;
+                                        double dxT = tr[^1].X - tr[0].X, dyT = tr[^1].Y - tr[0].Y;
+                                        double disp = Math.Sqrt(dxT * dxT + dyT * dyT);
+                                        if (disp < 5.0) continue; // 정적 배경 코너 제외
+                                        movingTracks++;
+                                        totalDisp += disp;
+                                        bool goingRight = tr[^1].X > tr[0].X;
+                                        Scalar col = goingRight ? new Scalar(40, 235, 80) : new Scalar(50, 180, 255);
+                                        for (int k = 1; k < tr.Count; k++)
+                                            Cv2.Line(_destImage, new OpenCvSharp.Point((int)tr[k - 1].X, (int)tr[k - 1].Y), new OpenCvSharp.Point((int)tr[k].X, (int)tr[k].Y), col, 2, LineTypes.AntiAlias);
+                                        Cv2.Circle(_destImage, new OpenCvSharp.Point((int)tr[^1].X, (int)tr[^1].Y), 4, new Scalar(0, 60, 255), -1, LineTypes.AntiAlias);
+                                    }
+                                    double avgSpeed = movingTracks > 0 ? (totalDisp / movingTracks) / 15.0 : 0;
+                                    resultMessage += $": Lucas-Kanade (16f, {sw.Elapsed.TotalMilliseconds:F1}ms) MovingTracks={movingTracks}, AvgSpeed={avgSpeed:F2}px/f";
+                                }
+                                else
+                                {
+                                    // 밀집 옵티컬 플로우 (Farneback: 프레임 14 -> 15)
+                                    using Mat fPrev = RenderFlowFrame(14);
+                                    using Mat fCurr = RenderFlowFrame(15);
+                                    using Mat gPrev = new Mat();
+                                    using Mat gCurr = new Mat();
+                                    Cv2.CvtColor(fPrev, gPrev, ColorConversionCodes.BGR2GRAY);
+                                    Cv2.CvtColor(fCurr, gCurr, ColorConversionCodes.BGR2GRAY);
+
+                                    using Mat flow = new Mat();
+                                    Cv2.CalcOpticalFlowFarneback(gPrev, gCurr, flow, 0.5, 3, 15, 3, 5, 1.2, OpticalFlowFlags.None);
+                                    sw.Stop();
+
+                                    if (ofParams.Mode == OpticalFlowModeOption.Farneback_DenseHsvFlow)
+                                    {
+                                        Mat[] flowCh = Cv2.Split(flow);
+                                        using Mat mag = new Mat();
+                                        using Mat ang = new Mat();
+                                        Cv2.CartToPolar(flowCh[0], flowCh[1], mag, ang, true);
+                                        using Mat hsv = new Mat(h, w, MatType.CV_8UC3);
+                                        using Mat hCh = new Mat();
+                                        using Mat sCh = new Mat(h, w, MatType.CV_8UC1, new Scalar(255));
+                                        using Mat vCh = new Mat();
+                                        ang.ConvertTo(hCh, MatType.CV_8UC1, 0.5);
+                                        Cv2.Normalize(mag, vCh, 0, 255, NormTypes.MinMax, (int)MatType.CV_8UC1);
+                                        Cv2.Merge(new[] { hCh, sCh, vCh }, hsv);
+                                        _destImage = new Mat();
+                                        Cv2.CvtColor(hsv, _destImage, ColorConversionCodes.HSV2BGR);
+                                        Cv2.PutText(_destImage, "Farneback Dense Flow: Hue=Direction, Value=Speed", new OpenCvSharp.Point(14, 28), HersheyFonts.HersheySimplex, 0.58, Scalar.White, 2, LineTypes.AntiAlias);
+                                        flowCh[0].Dispose(); flowCh[1].Dispose();
+                                        Cv2.MinMaxLoc(mag, out _, out double maxSpeed);
+                                        resultMessage += $": Farneback HSV ({sw.Elapsed.TotalMilliseconds:F1}ms) MaxSpeed={maxSpeed:F2}px/f";
+                                    }
+                                    else
+                                    {
+                                        _destImage = fCurr.Clone();
+                                        int step = ofParams.FlowGridStep;
+                                        int vecCount = 0;
+                                        for (int y = step / 2; y < h; y += step)
+                                        {
+                                            for (int x = step / 2; x < w; x += step)
+                                            {
+                                                Vec2f v = flow.At<Vec2f>(y, x);
+                                                double mag = Math.Sqrt(v.Item0 * v.Item0 + v.Item1 * v.Item1);
+                                                if (mag < 1.5) continue;
+                                                vecCount++;
+                                                Scalar col = v.Item0 >= 0 ? new Scalar(40, 240, 80) : new Scalar(50, 200, 255);
+                                                Cv2.ArrowedLine(_destImage, new OpenCvSharp.Point(x, y), new OpenCvSharp.Point((int)(x + v.Item0 * 2.2), (int)(y + v.Item1 * 2.2)), col, 2, LineTypes.AntiAlias, 0, 0.35);
+                                            }
+                                        }
+                                        resultMessage += $": Farneback VectorField (Step={step}px, {sw.Elapsed.TotalMilliseconds:F1}ms) ActiveVectors={vecCount}";
+                                    }
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

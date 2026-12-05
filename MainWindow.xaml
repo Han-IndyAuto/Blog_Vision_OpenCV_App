@@ -2373,6 +2373,40 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 옵티컬 플로우 (Optical Flow: LK & Farneback) 템플릿 (#65) -->
+        <DataTemplate DataType="{x:Type local:OpticalFlowParams}">
+            <StackPanel>
+                <TextBlock Text="Optical Flow (LK &amp; Farneback)" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Flow Mode (알고리즘 모드)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding ModeSource}" SelectedItem="{Binding Mode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="LK WinSize / Max Corners" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="38"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="9" Maximum="31" Value="{Binding WinSize}" VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding WinSize}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="20" Maximum="200" Value="{Binding MaxCorners}" VerticalAlignment="Center" TickFrequency="10" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding MaxCorners}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Dense Vector Grid Step (px)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="10" Maximum="32" Value="{Binding FlowGridStep}" VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding FlowGridStep}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

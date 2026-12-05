@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Nineteenth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #65 적용.
+- Part G 두 번째 단계로 옵티컬 플로우(Optical Flow: Lucas-Kanade & Farneback) 구현.
+- `Cv2.CalcOpticalFlowPyrLK()` 희소 특징점 16프레임 궤적 추적 및 `Cv2.CalcOpticalFlowFarneback()` 밀집 HSV 방향·속도 컬러맵 / 격자 화살표 벡터장 시각화 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Eighteenth Commit)
 **작성자:** indy  
 **검토자:** indy

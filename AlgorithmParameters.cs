@@ -3177,4 +3177,30 @@ namespace Vision_OpenCV_App
         public List<BgSubModeOption> ModeSource { get; } = Enum.GetValues(typeof(BgSubModeOption)).Cast<BgSubModeOption>().ToList();
     }
 
+    // 옵티컬 플로우 (Optical Flow: Lucas-Kanade & Farneback): 모드 열거형 (#65)
+    public enum OpticalFlowModeOption
+    {
+        LucasKanade_SparseTracks, // 희소 피라미드 Lucas-Kanade 특징점 궤적 추적
+        Farneback_DenseHsvFlow,   // 밀집 Farneback 이동 방향(Hue)·속도(Value) 컬러맵
+        Farneback_VectorField     // 밀집 Farneback 격자 화살표 벡터장 오버레이
+    }
+
+    // 옵티컬 플로우 파라미터 클래스 (#65)
+    public class OpticalFlowParams : AlgorithmParameters
+    {
+        private OpticalFlowModeOption _mode = OpticalFlowModeOption.LucasKanade_SparseTracks;
+        public OpticalFlowModeOption Mode { get => _mode; set { if (_mode == value) return; _mode = value; OnPropertyChanged(); } }
+
+        private int _winSize = 15;
+        public int WinSize { get => _winSize; set { int v = Math.Clamp(value, 9, 31); if (v % 2 == 0) v++; _winSize = v; OnPropertyChanged(); } }
+
+        private int _maxCorners = 80;
+        public int MaxCorners { get => _maxCorners; set { _maxCorners = Math.Clamp(value, 20, 200); OnPropertyChanged(); } }
+
+        private int _flowGridStep = 18;
+        public int FlowGridStep { get => _flowGridStep; set { _flowGridStep = Math.Clamp(value, 10, 32); OnPropertyChanged(); } }
+
+        public List<OpticalFlowModeOption> ModeSource { get; } = Enum.GetValues(typeof(OpticalFlowModeOption)).Cast<OpticalFlowModeOption>().ToList();
+    }
+
 }

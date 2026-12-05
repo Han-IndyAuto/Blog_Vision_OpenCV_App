@@ -196,6 +196,7 @@ namespace Vision_OpenCV_App
                 "SimpleBlob & Feature2D (GFTT/AKAZE)",
                 "Panorama Stitching",
                 "Video Background Subtraction (MOG2/KNN)",
+                "Optical Flow (LK / Farneback)",
 
             };
         }
@@ -407,6 +408,10 @@ namespace Vision_OpenCV_App
 
                 case "Video Background Subtraction (MOG2/KNN)":
                     CurrentParameters = new BgSubtractionParams();
+                    break;
+
+                case "Optical Flow (LK / Farneback)":
+                    CurrentParameters = new OpticalFlowParams();
                     break;
 
                 default:
