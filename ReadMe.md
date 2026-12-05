@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Twenty-Second Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #68 (Part G 최종편) 적용.
+- `KalmanFilter(4, 2)` 등속도 모델(`[x, y, vx, vy]`) 기반 이동 궤적 예측·보정 구현.
+- 센서 관측 노이즈 평활화, 중앙 10프레임 완전 가려짐(Occlusion) 구간 순수 `Predict()` 예측 및 RMSE 오차 감소율 계측 기능 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Twenty-First Commit)
 **작성자:** indy  
 **검토자:** indy

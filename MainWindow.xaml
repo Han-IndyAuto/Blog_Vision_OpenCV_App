@@ -2453,6 +2453,40 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 칼만 필터 이동 궤적 예측 (Kalman Filter) 템플릿 (#68) -->
+        <DataTemplate DataType="{x:Type local:KalmanFilterParams}">
+            <StackPanel>
+                <TextBlock Text="Kalman Filter Trajectory Prediction" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Simulation Mode (시뮬레이션 모드)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding ModeSource}" SelectedItem="{Binding Mode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Process Noise Q / Measurement Noise R" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="46"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0.001" Maximum="0.5" Value="{Binding ProcessNoiseQ}" VerticalAlignment="Center" TickFrequency="0.01" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding ProcessNoiseQ, StringFormat=F3}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="0.5" Maximum="50" Value="{Binding MeasurementNoiseR}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding MeasurementNoiseR, StringFormat=F1}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Sensor Jitter Sigma (px)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="2" Maximum="30" Value="{Binding SensorNoiseSigma}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding SensorNoiseSigma, StringFormat=F1}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

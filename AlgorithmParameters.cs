@@ -3252,4 +3252,30 @@ namespace Vision_OpenCV_App
         public List<TrackerApiModeOption> TrackerTypeSource { get; } = Enum.GetValues(typeof(TrackerApiModeOption)).Cast<TrackerApiModeOption>().ToList();
     }
 
+    // 칼만 필터 이동 궤적 예측 및 보정 (Kalman Filter Trajectory Prediction): 모드 열거형 (#68)
+    public enum KalmanModeOption
+    {
+        NoisyMeasurementSmoothing, // 센서 관측 노이즈 실시간 평활화 및 RMSE 감소 비교
+        FullOcclusionPrediction,   // 중앙 10프레임 완전 가려짐(Occlusion) 구간 순수 Predict() 예측
+        StrongSmoothingLowQ        // 낮은 Q / 높은 R 설정으로 초안정 관성 궤적 추정
+    }
+
+    // 칼만 필터 파라미터 클래스 (#68)
+    public class KalmanFilterParams : AlgorithmParameters
+    {
+        private KalmanModeOption _mode = KalmanModeOption.FullOcclusionPrediction;
+        public KalmanModeOption Mode { get => _mode; set { if (_mode == value) return; _mode = value; OnPropertyChanged(); } }
+
+        private double _processNoiseQ = 0.03;
+        public double ProcessNoiseQ { get => _processNoiseQ; set { _processNoiseQ = Math.Round(Math.Clamp(value, 0.001, 1.0), 3); OnPropertyChanged(); } }
+
+        private double _measurementNoiseR = 15.0;
+        public double MeasurementNoiseR { get => _measurementNoiseR; set { _measurementNoiseR = Math.Round(Math.Clamp(value, 0.5, 50.0), 1); OnPropertyChanged(); } }
+
+        private double _sensorNoiseSigma = 14.0;
+        public double SensorNoiseSigma { get => _sensorNoiseSigma; set { _sensorNoiseSigma = Math.Round(Math.Clamp(value, 2.0, 30.0), 1); OnPropertyChanged(); } }
+
+        public List<KalmanModeOption> ModeSource { get; } = Enum.GetValues(typeof(KalmanModeOption)).Cast<KalmanModeOption>().ToList();
+    }
+
 }

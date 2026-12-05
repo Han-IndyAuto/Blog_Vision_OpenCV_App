@@ -199,6 +199,7 @@ namespace Vision_OpenCV_App
                 "Optical Flow (LK / Farneback)",
                 "MeanShift & CamShift Tracking",
                 "OpenCV Tracking API (CSRT/KCF/MIL)",
+                "Kalman Filter Trajectory Prediction",
 
             };
         }
@@ -422,6 +423,10 @@ namespace Vision_OpenCV_App
 
                 case "OpenCV Tracking API (CSRT/KCF/MIL)":
                     CurrentParameters = new ObjectTrackerApiParams();
+                    break;
+
+                case "Kalman Filter Trajectory Prediction":
+                    CurrentParameters = new KalmanFilterParams();
                     break;
 
                 default:

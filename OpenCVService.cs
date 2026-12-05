@@ -4707,6 +4707,139 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Kalman Filter Trajectory Prediction":
+                        {
+                            if (parameters is KalmanFilterParams kfParams)
+                            {
+                                using Mat bgBase = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+                                int w = bgBase.Width, h = bgBase.Height;
+                                _destImage = bgBase.Clone();
+
+                                // 4차원 상태벡터 [x, y, vx, vy], 2차원 관측벡터 [x, y] 등속도 칼만 필터 구성
+                                using var kf = new KalmanFilter(4, 2, 0);
+                                kf.TransitionMatrix = Mat.FromArray(new float[,]
+                                {
+                                    { 1, 0, 1, 0 },
+                                    { 0, 1, 0, 1 },
+                                    { 0, 0, 1, 0 },
+                                    { 0, 0, 0, 1 }
+                                });
+                                kf.MeasurementMatrix = Mat.FromArray(new float[,]
+                                {
+                                    { 1, 0, 0, 0 },
+                                    { 0, 1, 0, 0 }
+                                });
+                                double qVal = kfParams.Mode == KalmanModeOption.StrongSmoothingLowQ ? 0.005 : kfParams.ProcessNoiseQ;
+                                double rVal = kfParams.Mode == KalmanModeOption.StrongSmoothingLowQ ? 35.0 : kfParams.MeasurementNoiseR;
+                                Cv2.SetIdentity(kf.ProcessNoiseCov, Scalar.All(qVal));
+                                Cv2.SetIdentity(kf.MeasurementNoiseCov, Scalar.All(rVal));
+                                Cv2.SetIdentity(kf.ErrorCovPost, Scalar.All(1.0));
+
+                                int totalSteps = 44;
+                                bool hasOcclusion = kfParams.Mode == KalmanModeOption.FullOcclusionPrediction;
+                                int occStart = 17, occEnd = 27;
+
+                                // 중앙 완전 가려짐(Occlusion) 터널 시각화
+                                if (hasOcclusion)
+                                {
+                                    int ox1 = (int)(w * (0.08 + 0.84 * occStart / (totalSteps - 1.0)));
+                                    int ox2 = (int)(w * (0.08 + 0.84 * occEnd / (totalSteps - 1.0)));
+                                    using var occRoi = new Mat(_destImage, new OpenCvSharp.Rect(ox1, 70, ox2 - ox1, h - 140));
+                                    using var darkMask = new Mat(occRoi.Size(), occRoi.Type(), new Scalar(45, 50, 62));
+                                    Cv2.AddWeighted(occRoi, 0.35, darkMask, 0.65, 0, occRoi);
+                                    Cv2.Rectangle(_destImage, new OpenCvSharp.Rect(ox1, 70, ox2 - ox1, h - 140), new Scalar(80, 140, 255), 2);
+                                    Cv2.PutText(_destImage, "OCCLUSION ZONE (No Measurement)", new OpenCvSharp.Point(ox1 - 35, 92), HersheyFonts.HersheySimplex, 0.45, new Scalar(120, 200, 255), 1, LineTypes.AntiAlias);
+                                }
+
+                                var rng = new Random(68);
+                                double NextGauss() => Math.Sqrt(-2.0 * Math.Log(1.0 - rng.NextDouble())) * Math.Cos(2.0 * Math.PI * rng.NextDouble());
+
+                                var gtPts = new List<Point2f>();
+                                var measPts = new List<Point2f?>();
+                                var kalmanPts = new List<Point2f>();
+                                double sumSqMeas = 0, sumSqKf = 0;
+                                int measCount = 0;
+
+                                for (int i = 0; i < totalSteps; i++)
+                                {
+                                    double t = i / (double)(totalSteps - 1);
+                                    float gx = (float)(w * (0.08 + 0.84 * t));
+                                    float gy = (float)(h * (0.58 - 0.14 * t - 0.05 * Math.Sin(t * Math.PI)));
+                                    gtPts.Add(new Point2f(gx, gy));
+
+                                    if (i == 0)
+                                    {
+                                        kf.StatePost.Set(0, 0, gx);
+                                        kf.StatePost.Set(1, 0, gy);
+                                        kf.StatePost.Set(2, 0, (float)(w * 0.84 / (totalSteps - 1)));
+                                        kf.StatePost.Set(3, 0, (float)(-h * 0.14 / (totalSteps - 1)));
+                                        kalmanPts.Add(new Point2f(gx, gy));
+                                        measPts.Add(new Point2f(gx, gy));
+                                        continue;
+                                    }
+
+                                    using Mat pred = kf.Predict();
+                                    float px = pred.At<float>(0, 0);
+                                    float py = pred.At<float>(1, 0);
+
+                                    bool occluded = hasOcclusion && i >= occStart && i <= occEnd;
+                                    if (!occluded)
+                                    {
+                                        float mx = gx + (float)(NextGauss() * kfParams.SensorNoiseSigma);
+                                        float my = gy + (float)(NextGauss() * kfParams.SensorNoiseSigma);
+                                        measPts.Add(new Point2f(mx, my));
+                                        sumSqMeas += (mx - gx) * (mx - gx) + (my - gy) * (my - gy);
+                                        measCount++;
+
+                                        using Mat meas = Mat.FromArray(new float[,] { { mx }, { my } });
+                                        using Mat corr = kf.Correct(meas);
+                                        px = corr.At<float>(0, 0);
+                                        py = corr.At<float>(1, 0);
+                                    }
+                                    else
+                                    {
+                                        measPts.Add(null);
+                                        // 가려짐 구간에서는 관측 보정(Correct) 없이 Predict() 결과를 상태에 반영
+                                        pred.CopyTo(kf.StatePost);
+                                    }
+
+                                    kalmanPts.Add(new Point2f(px, py));
+                                    sumSqKf += (px - gx) * (px - gx) + (py - gy) * (py - gy);
+                                }
+
+                                // 궤적 그리기: Ground Truth(하늘색), 노이즈 관측점(빨간 X), 칼만 보정 궤적(초록선)
+                                for (int i = 1; i < gtPts.Count; i++)
+                                    Cv2.Line(_destImage, new OpenCvSharp.Point((int)gtPts[i - 1].X, (int)gtPts[i - 1].Y), new OpenCvSharp.Point((int)gtPts[i].X, (int)gtPts[i].Y), new Scalar(230, 200, 40), 2, LineTypes.AntiAlias);
+
+                                foreach (var mp in measPts)
+                                {
+                                    if (!mp.HasValue) continue;
+                                    int mx = (int)mp.Value.X, my = (int)mp.Value.Y;
+                                    Cv2.DrawMarker(_destImage, new OpenCvSharp.Point(mx, my), new Scalar(50, 60, 240), MarkerTypes.TiltedCross, 10, 2, LineTypes.AntiAlias);
+                                }
+
+                                for (int i = 1; i < kalmanPts.Count; i++)
+                                {
+                                    bool inOcc = hasOcclusion && i >= occStart && i <= occEnd;
+                                    Scalar col = inOcc ? new Scalar(0, 215, 255) : new Scalar(40, 230, 70);
+                                    Cv2.Line(_destImage, new OpenCvSharp.Point((int)kalmanPts[i - 1].X, (int)kalmanPts[i - 1].Y), new OpenCvSharp.Point((int)kalmanPts[i].X, (int)kalmanPts[i].Y), col, 3, LineTypes.AntiAlias);
+                                }
+
+                                double rmseMeas = measCount > 0 ? Math.Sqrt(sumSqMeas / measCount) : 0;
+                                double rmseKf = Math.Sqrt(sumSqKf / (totalSteps - 1));
+                                double reduction = rmseMeas > 0 ? (1.0 - rmseKf / rmseMeas) * 100.0 : 0;
+                                string redStr = reduction >= 0 ? $"-{reduction:F1}%" : $"+{-reduction:F1}%";
+
+                                Cv2.PutText(_destImage, $"Kalman Filter (Q={qVal:F3}, R={rVal:F1}) | Meas RMSE={rmseMeas:F1}px -> KF RMSE={rmseKf:F1}px ({redStr})", new OpenCvSharp.Point(14, 28), HersheyFonts.HersheySimplex, 0.50, new Scalar(40, 235, 70), 2, LineTypes.AntiAlias);
+                                Cv2.PutText(_destImage, "Cyan=True Path, Red X=Noisy Sensor, Green=KF Correct, Yellow=Occlusion Predict", new OpenCvSharp.Point(14, 52), HersheyFonts.HersheySimplex, 0.44, new Scalar(230, 235, 245), 1, LineTypes.AntiAlias);
+
+                                resultMessage += $": Kalman ({kfParams.Mode}, Q={qVal:F3}, R={rVal:F1}) MeasRMSE={rmseMeas:F2}px -> KF_RMSE={rmseKf:F2}px ({redStr})";
+                            }
+                        }
+                        break;
+
                 }
             });
 
