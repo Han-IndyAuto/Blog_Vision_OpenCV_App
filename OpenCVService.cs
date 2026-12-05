@@ -3064,6 +3064,102 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Corner Detection (Sub-pixel)":
+                        if (parameters is CornerDetectionParams cdParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat gray = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+                                _destImage = srcBgr.Clone();
+
+                                if (cdParams.Method == CornerDetectorMethod.Harris)
+                                {
+                                    using (Mat harris = new Mat())
+                                    using (Mat dilated = new Mat())
+                                    {
+                                        Cv2.CornerHarris(gray, harris, cdParams.BlockSize, 3, cdParams.HarrisK);
+                                        Cv2.MinMaxLoc(harris, out _, out double maxR);
+                                        Cv2.Dilate(harris, dilated, null);
+
+                                        double thresh = maxR * cdParams.QualityLevel;
+                                        var hIdx = harris.GetGenericIndexer<float>();
+                                        var dIdx = dilated.GetGenericIndexer<float>();
+                                        int hCount = 0;
+
+                                        for (int y = 2; y < harris.Rows - 2; y++)
+                                        {
+                                            for (int x = 2; x < harris.Cols - 2; x++)
+                                            {
+                                                float v = hIdx[y, x];
+                                                if (v > thresh && v >= dIdx[y, x])
+                                                {
+                                                    Cv2.Circle(_destImage, new OpenCvSharp.Point(x, y), 4, new Scalar(0, 0, 255), -1);
+                                                    hCount++;
+                                                }
+                                            }
+                                        }
+                                        resultMessage += $": Harris Corner (Block={cdParams.BlockSize}, k={cdParams.HarrisK:F2}) Detected={hCount} corners";
+                                    }
+                                }
+                                else
+                                {
+                                    Point2f[] corners = Cv2.GoodFeaturesToTrack(
+                                        gray, cdParams.MaxCorners, cdParams.QualityLevel, cdParams.MinDistance,
+                                        null, cdParams.BlockSize, false, cdParams.HarrisK);
+
+                                    Point2f[] origCorners = corners.ToArray();
+                                    double avgShift = 0.0;
+
+                                    if (cdParams.Method == CornerDetectorMethod.ShiTomasi_SubPix && corners.Length > 0)
+                                    {
+                                        var win = new OpenCvSharp.Size(cdParams.SubPixWinSize, cdParams.SubPixWinSize);
+                                        var zeroZone = new OpenCvSharp.Size(-1, -1);
+                                        var criteria = new TermCriteria(CriteriaTypes.Eps | CriteriaTypes.MaxIter, 40, 0.001);
+                                        corners = Cv2.CornerSubPix(gray, corners, win, zeroZone, criteria);
+
+                                        double sumShift = 0;
+                                        for (int i = 0; i < corners.Length; i++)
+                                        {
+                                            double dx = corners[i].X - origCorners[i].X;
+                                            double dy = corners[i].Y - origCorners[i].Y;
+                                            sumShift += Math.Sqrt(dx * dx + dy * dy);
+                                        }
+                                        avgShift = sumShift / corners.Length;
+                                    }
+
+                                    for (int i = 0; i < corners.Length; i++)
+                                    {
+                                        var pt = new OpenCvSharp.Point((int)Math.Round(corners[i].X), (int)Math.Round(corners[i].Y));
+                                        if (cdParams.Method == CornerDetectorMethod.ShiTomasi_SubPix)
+                                        {
+                                            Cv2.DrawMarker(_destImage, pt, new Scalar(255, 255, 0), MarkerTypes.Cross, 11, 2);
+                                            if (i < 6)
+                                            {
+                                                Cv2.PutText(_destImage, $"({corners[i].X:F2},{corners[i].Y:F2})",
+                                                    new OpenCvSharp.Point(pt.X + 6, Math.Max(15, pt.Y - 4)),
+                                                    HersheyFonts.HersheySimplex, 0.38, new Scalar(0, 255, 255), 1, LineTypes.AntiAlias);
+                                            }
+                                        }
+                                        else
+                                        {
+                                            Cv2.Circle(_destImage, pt, 5, new Scalar(0, 255, 0), 2);
+                                        }
+                                    }
+
+                                    resultMessage += cdParams.Method == CornerDetectorMethod.ShiTomasi_SubPix
+                                        ? $": Shi-Tomasi + CornerSubPix Detected={corners.Length} (AvgShift={avgShift:F3}px)"
+                                        : $": Shi-Tomasi GoodFeaturesToTrack Detected={corners.Length} corners";
+                                }
+                            }
+                        }
+                        break;
+
                 }
             });
 

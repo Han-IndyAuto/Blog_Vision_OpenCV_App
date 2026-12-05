@@ -183,6 +183,7 @@ namespace Vision_OpenCV_App
                 "Polygon & Convexity Defects",
                 "Hu Moments Shape Matching",
                 "Template Matching (NMS)",
+                "Corner Detection (Sub-pixel)",
 
             };
         }
@@ -342,6 +343,10 @@ namespace Vision_OpenCV_App
 
                 case "Template Matching (NMS)":
                     CurrentParameters = new TemplateMatchingParams();
+                    break;
+
+                case "Corner Detection (Sub-pixel)":
+                    CurrentParameters = new CornerDetectionParams();
                     break;
 
                 default:

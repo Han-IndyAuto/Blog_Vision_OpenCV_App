@@ -1941,6 +1941,44 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 해리스 코너 및 서브픽셀 코너 검출 템플릿 (#52) -->
+        <DataTemplate DataType="{x:Type local:CornerDetectionParams}">
+            <StackPanel>
+                <TextBlock Text="Harris, Shi-Tomasi &amp; Sub-pixel Corners" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Detector Method (코너 검출 방식)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding MethodSource}" SelectedItem="{Binding Method}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Max Corners / Min Distance (px)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="5" Maximum="300" Value="{Binding MaxCorners}" VerticalAlignment="Center" TickFrequency="5" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding MaxCorners}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="3" Maximum="60" Value="{Binding MinDistance}" VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding MinDistance, StringFormat=F0}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Quality Level / SubPix Window" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="45"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="38"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0.01" Maximum="0.30" Value="{Binding QualityLevel}" VerticalAlignment="Center" TickFrequency="0.01" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding QualityLevel, StringFormat=F2}" Margin="3,0,5,0" TextAlignment="Center"/>
+                    <Slider Grid.Column="2" Minimum="2" Maximum="15" Value="{Binding SubPixWinSize}" VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="3" Text="{Binding SubPixWinSize}" Margin="3,0,0,0" TextAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

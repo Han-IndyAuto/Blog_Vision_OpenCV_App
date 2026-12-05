@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Sixth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #52 적용.
+- Part D 두 번째 단계로 해리스 코너 및 서브픽셀 코너 검출(Harris, Shi-Tomasi & Sub-pixel Corners) 구현.
+- `Cv2.CornerHarris()`, `Cv2.GoodFeaturesToTrack()`, `Cv2.CornerSubPix()` 비교 및 소수점 단위 초정밀 코너 좌표·평균 보정 이동량 시각화 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Fifth Commit)
 **작성자:** indy  
 **검토자:** indy

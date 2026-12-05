@@ -2759,4 +2759,39 @@ namespace Vision_OpenCV_App
         public List<TemplateDisplayMode> DisplayModeSource { get; } = Enum.GetValues(typeof(TemplateDisplayMode)).Cast<TemplateDisplayMode>().ToList();
     }
 
+    // 해리스 코너 및 서브픽셀 코너 검출: 알고리즘 선택 열거형 (#52)
+    public enum CornerDetectorMethod
+    {
+        Harris,            // Cv2.CornerHarris (고유값 응답 함수 R)
+        ShiTomasi,         // Cv2.GoodFeaturesToTrack (min(λ1, λ2))
+        ShiTomasi_SubPix   // GoodFeaturesToTrack + Cv2.CornerSubPix (소수점 정밀 보정)
+    }
+
+    // 해리스 코너 및 서브픽셀 코너 검출 (Harris, Shi-Tomasi & Sub-pixel) 파라미터 클래스 (#52)
+    public class CornerDetectionParams : AlgorithmParameters
+    {
+        private CornerDetectorMethod _method = CornerDetectorMethod.ShiTomasi_SubPix;
+        public CornerDetectorMethod Method { get => _method; set { if (_method == value) return; _method = value; OnPropertyChanged(); } }
+
+        private int _maxCorners = 80;
+        public int MaxCorners { get => _maxCorners; set { _maxCorners = Math.Clamp(value, 5, 500); OnPropertyChanged(); } }
+
+        private double _qualityLevel = 0.04;
+        public double QualityLevel { get => _qualityLevel; set { _qualityLevel = Math.Round(Math.Clamp(value, 0.01, 0.30), 2); OnPropertyChanged(); } }
+
+        private double _minDistance = 20.0;
+        public double MinDistance { get => _minDistance; set { _minDistance = Math.Round(Math.Clamp(value, 3.0, 80.0), 1); OnPropertyChanged(); } }
+
+        private int _blockSize = 3;
+        public int BlockSize { get => _blockSize; set { _blockSize = Math.Clamp(value, 2, 9); OnPropertyChanged(); } }
+
+        private double _harrisK = 0.04;
+        public double HarrisK { get => _harrisK; set { _harrisK = Math.Round(Math.Clamp(value, 0.01, 0.15), 3); OnPropertyChanged(); } }
+
+        private int _subPixWinSize = 5;
+        public int SubPixWinSize { get => _subPixWinSize; set { _subPixWinSize = Math.Clamp(value, 2, 15); OnPropertyChanged(); } }
+
+        public List<CornerDetectorMethod> MethodSource { get; } = Enum.GetValues(typeof(CornerDetectorMethod)).Cast<CornerDetectorMethod>().ToList();
+    }
+
 }
