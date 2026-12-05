@@ -2,6 +2,20 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Twentieth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #66 적용.
+- Part G 세 번째 단계로 HSV 히스토그램 역투영(`Cv2.CalcBackProject`) 기반 MeanShift(고정 크기 창) 및 CamShift(크기·회전 자동 적응 `RotatedRect`) 객체 추적 비교 구현.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Nineteenth Commit)
 **작성자:** indy  
 **검토자:** indy

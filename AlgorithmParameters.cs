@@ -3203,4 +3203,30 @@ namespace Vision_OpenCV_App
         public List<OpticalFlowModeOption> ModeSource { get; } = Enum.GetValues(typeof(OpticalFlowModeOption)).Cast<OpticalFlowModeOption>().ToList();
     }
 
+    // MeanShift & CamShift 객체 추적: 모드 열거형 (#66)
+    public enum MeanCamShiftModeOption
+    {
+        MeanShift_FixedWindow,    // 고정 크기 창 MeanShift 추적 (크기·회전 변화 시 한계 비교)
+        CamShift_AdaptiveRotated, // 크기·회전 자동 적응 CamShift 추적 (RotatedRect)
+        BackProjectionProbMap     // HSV Hue 히스토그램 역투영(CalcBackProject) 확률 맵 시각화
+    }
+
+    // MeanShift & CamShift 객체 추적 파라미터 클래스 (#66)
+    public class MeanCamShiftParams : AlgorithmParameters
+    {
+        private MeanCamShiftModeOption _mode = MeanCamShiftModeOption.CamShift_AdaptiveRotated;
+        public MeanCamShiftModeOption Mode { get => _mode; set { if (_mode == value) return; _mode = value; OnPropertyChanged(); } }
+
+        private int _hueBins = 32;
+        public int HueBins { get => _hueBins; set { _hueBins = Math.Clamp(value, 16, 180); OnPropertyChanged(); } }
+
+        private int _minSaturation = 60;
+        public int MinSaturation { get => _minSaturation; set { _minSaturation = Math.Clamp(value, 20, 180); OnPropertyChanged(); } }
+
+        private int _maxIterations = 10;
+        public int MaxIterations { get => _maxIterations; set { _maxIterations = Math.Clamp(value, 5, 30); OnPropertyChanged(); } }
+
+        public List<MeanCamShiftModeOption> ModeSource { get; } = Enum.GetValues(typeof(MeanCamShiftModeOption)).Cast<MeanCamShiftModeOption>().ToList();
+    }
+
 }

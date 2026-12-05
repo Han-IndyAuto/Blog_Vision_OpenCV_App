@@ -197,6 +197,7 @@ namespace Vision_OpenCV_App
                 "Panorama Stitching",
                 "Video Background Subtraction (MOG2/KNN)",
                 "Optical Flow (LK / Farneback)",
+                "MeanShift & CamShift Tracking",
 
             };
         }
@@ -412,6 +413,10 @@ namespace Vision_OpenCV_App
 
                 case "Optical Flow (LK / Farneback)":
                     CurrentParameters = new OpticalFlowParams();
+                    break;
+
+                case "MeanShift & CamShift Tracking":
+                    CurrentParameters = new MeanCamShiftParams();
                     break;
 
                 default:

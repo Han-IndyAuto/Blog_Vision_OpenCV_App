@@ -4494,6 +4494,115 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "MeanShift & CamShift Tracking":
+                        {
+                            if (parameters is MeanCamShiftParams mcParams)
+                            {
+                                using Mat bgBase = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+                                int w = bgBase.Width, h = bgBase.Height;
+
+                                // 22프레임 동안 이동 + 1.85배 확대 + 35도 회전하는 붉은색 타겟(배경 방해물 포함) 렌더링
+                                Mat RenderShiftFrame(int f, out OpenCvSharp.Rect gtRect)
+                                {
+                                    Mat frame = bgBase.Clone();
+                                    // 정적 방해물(파란색/초록색) 배치
+                                    Cv2.Circle(frame, new OpenCvSharp.Point((int)(w * 0.30), (int)(h * 0.72)), 34, new Scalar(210, 120, 40), -1, LineTypes.AntiAlias);
+                                    Cv2.Rectangle(frame, new OpenCvSharp.Rect((int)(w * 0.72), (int)(h * 0.22), 70, 50), new Scalar(60, 175, 70), -1);
+
+                                    double t = f / 21.0;
+                                    float cx = (float)(w * (0.16 + 0.56 * t));
+                                    float cy = (float)(h * (0.32 + 0.24 * Math.Sin(t * Math.PI * 0.9)));
+                                    float rw = (float)(56 * (1.0 + 0.85 * t));
+                                    float rh = (float)(36 * (1.0 + 0.85 * t));
+                                    float angle = (float)(38.0 * t);
+
+                                    var rr = new RotatedRect(new Point2f(cx, cy), new Size2f(rw, rh), angle);
+                                    var pts = rr.Points().Select(pt => new OpenCvSharp.Point((int)Math.Round(pt.X), (int)Math.Round(pt.Y))).ToArray();
+                                    Cv2.FillConvexPoly(frame, pts, new Scalar(35, 50, 230), LineTypes.AntiAlias);
+                                    Cv2.Ellipse(frame, rr, new Scalar(70, 95, 250), 2, LineTypes.AntiAlias);
+                                    gtRect = Cv2.BoundingRect(pts);
+                                    return frame;
+                                }
+
+                                // 1. 첫 프레임 ROI에서 타겟의 HSV Hue 히스토그램 모델 생성
+                                using Mat f0 = RenderShiftFrame(0, out OpenCvSharp.Rect trackWin);
+                                using Mat hsv0 = new Mat();
+                                Cv2.CvtColor(f0, hsv0, ColorConversionCodes.BGR2HSV);
+                                using Mat roiHsv = new Mat(hsv0, trackWin);
+                                using Mat roiMask = new Mat();
+                                Cv2.InRange(roiHsv, new Scalar(0, mcParams.MinSaturation, 40), new Scalar(180, 255, 255), roiMask);
+
+                                using Mat roiHist = new Mat();
+                                Cv2.CalcHist(new[] { roiHsv }, new[] { 0 }, roiMask, roiHist, 1, new[] { mcParams.HueBins }, new[] { new Rangef(0, 180) });
+                                Cv2.Normalize(roiHist, roiHist, 0, 255, NormTypes.MinMax);
+
+                                var termCrit = new TermCriteria(CriteriaTypes.Eps | CriteriaTypes.MaxIter, mcParams.MaxIterations, 1);
+                                var trail = new List<OpenCvSharp.Point> { new OpenCvSharp.Point(trackWin.X + trackWin.Width / 2, trackWin.Y + trackWin.Height / 2) };
+                                RotatedRect lastCamRect = new RotatedRect();
+                                Mat lastFrame = f0.Clone();
+                                Mat lastBackProj = new Mat();
+                                var sw = System.Diagnostics.Stopwatch.StartNew();
+
+                                for (int f = 1; f < 22; f++)
+                                {
+                                    lastFrame.Dispose();
+                                    lastFrame = RenderShiftFrame(f, out _);
+                                    using Mat hsv = new Mat();
+                                    Cv2.CvtColor(lastFrame, hsv, ColorConversionCodes.BGR2HSV);
+                                    Cv2.CalcBackProject(new[] { hsv }, new[] { 0 }, roiHist, lastBackProj, new[] { new Rangef(0, 180) });
+                                    using Mat satMask = new Mat();
+                                    Cv2.InRange(hsv, new Scalar(0, mcParams.MinSaturation, 40), new Scalar(180, 255, 255), satMask);
+                                    Cv2.BitwiseAnd(lastBackProj, satMask, lastBackProj);
+
+                                    if (mcParams.Mode == MeanCamShiftModeOption.MeanShift_FixedWindow)
+                                    {
+                                        Cv2.MeanShift(lastBackProj, ref trackWin, termCrit);
+                                        trail.Add(new OpenCvSharp.Point(trackWin.X + trackWin.Width / 2, trackWin.Y + trackWin.Height / 2));
+                                    }
+                                    else
+                                    {
+                                        lastCamRect = Cv2.CamShift(lastBackProj, ref trackWin, termCrit);
+                                        trail.Add(new OpenCvSharp.Point((int)lastCamRect.Center.X, (int)lastCamRect.Center.Y));
+                                    }
+                                }
+                                sw.Stop();
+
+                                if (mcParams.Mode == MeanCamShiftModeOption.BackProjectionProbMap)
+                                {
+                                    _destImage = new Mat();
+                                    Cv2.ApplyColorMap(lastBackProj, _destImage, ColormapTypes.Jet);
+                                    Cv2.PutText(_destImage, $"HSV Hue BackProjection Probability Map (Bins={mcParams.HueBins})", new OpenCvSharp.Point(14, 28), HersheyFonts.HersheySimplex, 0.56, Scalar.White, 2, LineTypes.AntiAlias);
+                                    resultMessage += $": HSV BackProjection (22f, {sw.Elapsed.TotalMilliseconds:F1}ms) PeakProb=255";
+                                }
+                                else
+                                {
+                                    _destImage = lastFrame.Clone();
+                                    for (int i = 1; i < trail.Count; i++)
+                                        Cv2.Line(_destImage, trail[i - 1], trail[i], new Scalar(0, 235, 255), 2, LineTypes.AntiAlias);
+
+                                    if (mcParams.Mode == MeanCamShiftModeOption.MeanShift_FixedWindow)
+                                    {
+                                        Cv2.Rectangle(_destImage, trackWin, new Scalar(40, 240, 60), 3);
+                                        Cv2.PutText(_destImage, $"MeanShift Fixed ({trackWin.Width}x{trackWin.Height})", new OpenCvSharp.Point(trackWin.X - 20, Math.Max(22, trackWin.Y - 10)), HersheyFonts.HersheySimplex, 0.52, new Scalar(40, 240, 60), 2, LineTypes.AntiAlias);
+                                        resultMessage += $": MeanShift Fixed (22f, {sw.Elapsed.TotalMilliseconds:F1}ms) Win={trackWin.Width}x{trackWin.Height}";
+                                    }
+                                    else
+                                    {
+                                        var cPts = lastCamRect.Points().Select(pt => new OpenCvSharp.Point((int)Math.Round(pt.X), (int)Math.Round(pt.Y))).ToArray();
+                                        Cv2.Polylines(_destImage, new[] { cPts }, true, new Scalar(40, 240, 60), 3, LineTypes.AntiAlias);
+                                        Cv2.Ellipse(_destImage, lastCamRect, new Scalar(255, 220, 0), 2, LineTypes.AntiAlias);
+                                        Cv2.PutText(_destImage, $"CamShift ({lastCamRect.Size.Width:F0}x{lastCamRect.Size.Height:F0}, {lastCamRect.Angle:F1}deg)", new OpenCvSharp.Point((int)lastCamRect.Center.X - 85, Math.Max(22, (int)lastCamRect.Center.Y - 58)), HersheyFonts.HersheySimplex, 0.50, new Scalar(40, 240, 60), 2, LineTypes.AntiAlias);
+                                        resultMessage += $": CamShift Adaptive (22f, {sw.Elapsed.TotalMilliseconds:F1}ms) Size={lastCamRect.Size.Width:F1}x{lastCamRect.Size.Height:F1}, Angle={lastCamRect.Angle:F1}deg";
+                                    }
+                                }
+                                lastFrame.Dispose();
+                                lastBackProj.Dispose();
+                            }
+                        }
+                        break;
+
                 }
             });
 
