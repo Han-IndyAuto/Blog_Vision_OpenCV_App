@@ -2564,6 +2564,107 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Image Moments & Orientation":
+                        if (parameters is ImageMomentsParams momParams)
+                        {
+                            using (Mat srcBgr = new Mat())
+                            using (Mat gray = new Mat())
+                            using (Mat bin = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, srcBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(srcBgr);
+
+                                Cv2.CvtColor(srcBgr, gray, ColorConversionCodes.BGR2GRAY);
+
+                                ThresholdTypes thType = momParams.InvertBinary ? ThresholdTypes.BinaryInv : ThresholdTypes.Binary;
+                                if (momParams.UseOtsu)
+                                {
+                                    thType |= ThresholdTypes.Otsu;
+                                    Cv2.Threshold(gray, bin, 0, 255, thType);
+                                }
+                                else
+                                {
+                                    Cv2.Threshold(gray, bin, momParams.ThresholdValue, 255, thType);
+                                }
+
+                                // 외곽선 검출 (테두리 내부의 개별 부품도 놓치지 않도록 List 사용)
+                                Cv2.FindContours(bin, out OpenCvSharp.Point[][] contours, out _, RetrievalModes.List, ContourApproximationModes.ApproxSimple);
+
+                                _destImage = srcBgr.Clone();
+                                int validCount = 0;
+
+                                foreach (var cnt in contours)
+                                {
+                                    Moments m = Cv2.Moments(cnt);
+                                    if (m.M00 < momParams.MinArea || m.M00 > momParams.MaxArea) continue;
+                                    validCount++;
+
+                                    // 1. 0차/1차 공간 모멘트로 무게중심(Centroid) 계산
+                                    double cx = m.M10 / m.M00;
+                                    double cy = m.M01 / m.M00;
+                                    var center = new OpenCvSharp.Point((int)Math.Round(cx), (int)Math.Round(cy));
+
+                                    // 2. 2차 중심 모멘트(mu20, mu02, mu11)로 주축 회전 각도(Principal Axis Angle) 계산
+                                    double thetaRad = 0.5 * Math.Atan2(2.0 * m.Mu11, m.Mu20 - m.Mu02);
+                                    double thetaDeg = thetaRad * 180.0 / Math.PI;
+
+                                    // 3. 공분산 행렬 고유값으로 이심률(Eccentricity: 0=원형, 1=직선형) 계산
+                                    double a = m.Mu20 / m.M00;
+                                    double b = m.Mu11 / m.M00;
+                                    double c = m.Mu02 / m.M00;
+                                    double disc = Math.Sqrt(Math.Max(0.0, (a - c) * (a - c) + 4.0 * b * b));
+                                    double lambda1 = 0.5 * (a + c + disc);
+                                    double lambda2 = Math.Max(0.0, 0.5 * (a + c - disc));
+                                    double eccentricity = lambda1 > 1e-6 ? Math.Sqrt(Math.Max(0.0, 1.0 - lambda2 / lambda1)) : 0.0;
+
+                                    // 외곽선 강조
+                                    Cv2.DrawContours(_destImage, new[] { cnt }, -1, new Scalar(255, 220, 0), 2);
+
+                                    if (momParams.ShowPrincipalAxes)
+                                    {
+                                        double majorLen = momParams.AxisLength;
+                                        double minorLen = momParams.AxisLength * 0.45;
+
+                                        // 주축 (Major Axis, 초록색 화살표)
+                                        var majorEnd = new OpenCvSharp.Point(
+                                            (int)Math.Round(cx + majorLen * Math.Cos(thetaRad)),
+                                            (int)Math.Round(cy + majorLen * Math.Sin(thetaRad)));
+                                        var majorBack = new OpenCvSharp.Point(
+                                            (int)Math.Round(cx - majorLen * 0.6 * Math.Cos(thetaRad)),
+                                            (int)Math.Round(cy - majorLen * 0.6 * Math.Sin(thetaRad)));
+                                        Cv2.Line(_destImage, majorBack, center, new Scalar(0, 220, 0), 2, LineTypes.AntiAlias);
+                                        Cv2.ArrowedLine(_destImage, center, majorEnd, new Scalar(0, 255, 0), 3, LineTypes.AntiAlias, tipLength: 0.16);
+
+                                        // 단축 (Minor Axis, 주황색 화살표, 주축과 90도 직교)
+                                        double minorRad = thetaRad + Math.PI / 2.0;
+                                        var minorEnd = new OpenCvSharp.Point(
+                                            (int)Math.Round(cx + minorLen * Math.Cos(minorRad)),
+                                            (int)Math.Round(cy + minorLen * Math.Sin(minorRad)));
+                                        Cv2.ArrowedLine(_destImage, center, minorEnd, new Scalar(0, 165, 255), 2, LineTypes.AntiAlias, tipLength: 0.22);
+                                    }
+
+                                    // 무게중심 점 표시 (빨간색 + 흰 테두리)
+                                    Cv2.Circle(_destImage, center, 5, new Scalar(0, 0, 255), -1);
+                                    Cv2.Circle(_destImage, center, 6, new Scalar(255, 255, 255), 1);
+
+                                    if (momParams.ShowMomentInfo)
+                                    {
+                                        string info = $"#{validCount} {thetaDeg:F1}deg (Ecc:{eccentricity:F2})";
+                                        var textPt = new OpenCvSharp.Point(Math.Max(8, center.X - 60), Math.Max(22, center.Y - 14));
+                                        Cv2.PutText(_destImage, info, new OpenCvSharp.Point(textPt.X + 1, textPt.Y + 1),
+                                            HersheyFonts.HersheySimplex, 0.50, new Scalar(0, 0, 0), 2, LineTypes.AntiAlias);
+                                        Cv2.PutText(_destImage, info, textPt,
+                                            HersheyFonts.HersheySimplex, 0.50, new Scalar(0, 255, 255), 1, LineTypes.AntiAlias);
+                                    }
+                                }
+
+                                resultMessage += $": Image Moments Analyzed={validCount} objects (Otsu={momParams.UseOtsu}, Area={momParams.MinArea}~{momParams.MaxArea})";
+                            }
+                        }
+                        break;
+
                 }
             });
 

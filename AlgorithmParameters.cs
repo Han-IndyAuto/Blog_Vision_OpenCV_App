@@ -2488,4 +2488,64 @@ namespace Vision_OpenCV_App
         }
     }
 
+    // 이미지 모멘트와 주축 방향 각도 분석 (Image Moments & Orientation) 파라미터 클래스 (#47)
+    public class ImageMomentsParams : AlgorithmParameters
+    {
+        private bool _useOtsu = true;
+        public bool UseOtsu
+        {
+            get => _useOtsu;
+            set { if (_useOtsu == value) return; _useOtsu = value; OnPropertyChanged(); }
+        }
+
+        private int _thresholdValue = 128;
+        public int ThresholdValue
+        {
+            get => _thresholdValue;
+            set { _thresholdValue = Math.Clamp(value, 1, 254); OnPropertyChanged(); }
+        }
+
+        private bool _invertBinary = true;
+        public bool InvertBinary
+        {
+            get => _invertBinary;
+            set { if (_invertBinary == value) return; _invertBinary = value; OnPropertyChanged(); }
+        }
+
+        private int _minArea = 2000;
+        public int MinArea
+        {
+            get => _minArea;
+            set { _minArea = Math.Clamp(value, 100, 100000); OnPropertyChanged(); }
+        }
+
+        private int _maxArea = 80000;
+        public int MaxArea
+        {
+            get => _maxArea;
+            set { _maxArea = Math.Clamp(value, 1000, 500000); OnPropertyChanged(); }
+        }
+
+        private int _axisLength = 100;
+        public int AxisLength
+        {
+            get => _axisLength;
+            set { _axisLength = Math.Clamp(value, 30, 220); OnPropertyChanged(); }
+        }
+
+        private bool _showPrincipalAxes = true;
+        public bool ShowPrincipalAxes
+        {
+            get => _showPrincipalAxes;
+            set { if (_showPrincipalAxes == value) return; _showPrincipalAxes = value; OnPropertyChanged(); }
+        }
+
+        private bool _showMomentInfo = true;
+        public bool ShowMomentInfo
+        {
+            get => _showMomentInfo;
+            set { if (_showMomentInfo == value) return; _showMomentInfo = value; OnPropertyChanged(); }
+        }
+    }
+
 }

@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (First Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #47 적용.
+- Part C(외곽선 기하학 및 형상 분석) 첫 번째 단계로 이미지 모멘트와 주축 방향 각도 분석(Image Moments & Orientation) 구현.
+- `Cv2.Moments()`의 0차/1차 공간 모멘트(`M00, M10, M01`)로 무게중심(Centroid)을 산출하고, 2차 중심 모멘트(`Mu20, Mu02, Mu11`)로 주축 회전 각도($\theta$)와 이심률(Eccentricity)을 계산해 주축/단축 화살표로 시각화.
+
+---
+
+
 ## 📅 2026년 11월 24일 (Fourth Commit)
 **작성자:** indy  
 **검토자:** indy

@@ -178,6 +178,7 @@ namespace Vision_OpenCV_App
                 "Watershed (Deep-Dive)",
                 "GrabCut (Deep-Dive)",
                 "Mean Shift Filtering",
+                "Image Moments & Orientation",
 
             };
         }
@@ -317,6 +318,10 @@ namespace Vision_OpenCV_App
 
                 case "Mean Shift Filtering":
                     CurrentParameters = new MeanShiftParams();
+                    break;
+
+                case "Image Moments & Orientation":
+                    CurrentParameters = new ImageMomentsParams();
                     break;
 
                 default:
