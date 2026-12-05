@@ -186,6 +186,7 @@ namespace Vision_OpenCV_App
                 "Corner Detection (Sub-pixel)",
                 "Keypoints (SIFT / ORB / FAST)",
                 "Feature Matching (Ratio Test)",
+                "Homography GMF (RANSAC)",
 
             };
         }
@@ -357,6 +358,10 @@ namespace Vision_OpenCV_App
 
                 case "Feature Matching (Ratio Test)":
                     CurrentParameters = new FeatureMatchingParams();
+                    break;
+
+                case "Homography GMF (RANSAC)":
+                    CurrentParameters = new HomographyGmfParams();
                     break;
 
                 default:

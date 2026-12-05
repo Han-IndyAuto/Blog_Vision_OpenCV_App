@@ -2847,4 +2847,33 @@ namespace Vision_OpenCV_App
         public List<FeatureMatcherOption> MatcherModeSource { get; } = Enum.GetValues(typeof(FeatureMatcherOption)).Cast<FeatureMatcherOption>().ToList();
     }
 
+    // 호모그래피(RANSAC) 기반 기하 모델 파인더(GMF): 시각화 모드 열거형 (#55)
+    public enum GmfDisplayMode
+    {
+        InlierMatchesAndBox,   // 좌우 비교: RANSAC Inlier 매칭선 + 타겟 4점 원근 외곽선
+        SceneLocalizationOnly  // 현장 영상 단독: 4점 원근 외곽선, 중심점, 회전 각도 오버레이
+    }
+
+    // 호모그래피(RANSAC) 기반 기하 모델 파인더 (GMF) 파라미터 클래스 (#55)
+    public class HomographyGmfParams : AlgorithmParameters
+    {
+        private GmfDisplayMode _displayMode = GmfDisplayMode.InlierMatchesAndBox;
+        public GmfDisplayMode DisplayMode { get => _displayMode; set { if (_displayMode == value) return; _displayMode = value; OnPropertyChanged(); } }
+
+        private string _templateImagePath = "";
+        public string TemplateImagePath { get => _templateImagePath; set { if (_templateImagePath == value) return; _templateImagePath = value; OnPropertyChanged(); } }
+
+        private double _ratioThreshold = 0.72;
+        public double RatioThreshold { get => _ratioThreshold; set { _ratioThreshold = Math.Round(Math.Clamp(value, 0.45, 0.95), 2); OnPropertyChanged(); } }
+
+        // RANSAC 재투영 오차 허용 임계값 (px)
+        private double _ransacReprojThreshold = 5.0;
+        public double RansacReprojThreshold { get => _ransacReprojThreshold; set { _ransacReprojThreshold = Math.Round(Math.Clamp(value, 1.0, 15.0), 1); OnPropertyChanged(); } }
+
+        private int _minInliers = 10;
+        public int MinInliers { get => _minInliers; set { _minInliers = Math.Clamp(value, 4, 100); OnPropertyChanged(); } }
+
+        public List<GmfDisplayMode> DisplayModeSource { get; } = Enum.GetValues(typeof(GmfDisplayMode)).Cast<GmfDisplayMode>().ToList();
+    }
+
 }

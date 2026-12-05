@@ -3283,6 +3283,123 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "Homography GMF (RANSAC)":
+                        if (parameters is HomographyGmfParams gmfParams)
+                        {
+                            using (Mat sceneBgr = new Mat())
+                            using (Mat sceneGray = new Mat())
+                            using (Mat queryBgr = new Mat())
+                            using (Mat queryGray = new Mat())
+                            {
+                                if (_srcImage.Channels() == 1)
+                                    Cv2.CvtColor(_srcImage, sceneBgr, ColorConversionCodes.GRAY2BGR);
+                                else
+                                    _srcImage.CopyTo(sceneBgr);
+                                Cv2.CvtColor(sceneBgr, sceneGray, ColorConversionCodes.BGR2GRAY);
+
+                                if (!string.IsNullOrWhiteSpace(gmfParams.TemplateImagePath) && File.Exists(gmfParams.TemplateImagePath))
+                                {
+                                    using Mat tmp = Cv2.ImRead(gmfParams.TemplateImagePath, ImreadModes.Color);
+                                    tmp.CopyTo(queryBgr);
+                                }
+                                else
+                                {
+                                    using Mat rotMat = Cv2.GetRotationMatrix2D(new Point2f(sceneBgr.Cols / 2f, sceneBgr.Rows / 2f), 20, 0.85);
+                                    Cv2.WarpAffine(sceneBgr, queryBgr, rotMat, sceneBgr.Size());
+                                }
+                                Cv2.CvtColor(queryBgr, queryGray, ColorConversionCodes.BGR2GRAY);
+
+                                using var sift = OpenCvSharp.Features2D.SIFT.Create(1000);
+                                using Mat desc1 = new Mat();
+                                using Mat desc2 = new Mat();
+                                sift.DetectAndCompute(queryGray, null, out KeyPoint[] kp1, desc1);
+                                sift.DetectAndCompute(sceneGray, null, out KeyPoint[] kp2, desc2);
+
+                                using var flann = new FlannBasedMatcher();
+                                DMatch[][] knn = flann.KnnMatch(desc1, desc2, k: 2);
+
+                                var good = new List<DMatch>();
+                                foreach (var pair in knn)
+                                {
+                                    if (pair.Length >= 2 && pair[0].Distance < gmfParams.RatioThreshold * pair[1].Distance)
+                                        good.Add(pair[0]);
+                                }
+
+                                if (good.Count < gmfParams.MinInliers)
+                                {
+                                    _destImage = sceneBgr.Clone();
+                                    resultMessage += $": GMF Failed (GoodMatches={good.Count} < Min={gmfParams.MinInliers})";
+                                    break;
+                                }
+
+                                Point2d[] srcPts = good.Select(m => new Point2d(kp1[m.QueryIdx].Pt.X, kp1[m.QueryIdx].Pt.Y)).ToArray();
+                                Point2d[] dstPts = good.Select(m => new Point2d(kp2[m.TrainIdx].Pt.X, kp2[m.TrainIdx].Pt.Y)).ToArray();
+
+                                using Mat inlierMask = new Mat();
+                                using Mat H = Cv2.FindHomography(InputArray.Create(srcPts), InputArray.Create(dstPts),
+                                    HomographyMethods.Ransac, gmfParams.RansacReprojThreshold, inlierMask);
+
+                                if (H.Empty())
+                                {
+                                    _destImage = sceneBgr.Clone();
+                                    resultMessage += ": GMF Failed (Homography matrix empty)";
+                                    break;
+                                }
+
+                                byte[] maskBytes = new byte[good.Count];
+                                if (!inlierMask.Empty())
+                                    Marshal.Copy(inlierMask.Data, maskBytes, 0, Math.Min(good.Count, (int)inlierMask.Total()));
+                                int inlierCount = maskBytes.Count(b => b != 0);
+
+                                // 기준 모델의 4개 모서리를 호모그래피 행렬 H로 원근 투영
+                                Point2f[] modelCorners =
+                                {
+                                    new Point2f(0, 0),
+                                    new Point2f(queryBgr.Cols - 1, 0),
+                                    new Point2f(queryBgr.Cols - 1, queryBgr.Rows - 1),
+                                    new Point2f(0, queryBgr.Rows - 1)
+                                };
+                                Point2f[] sceneCorners = Cv2.PerspectiveTransform(modelCorners, H);
+
+                                double angleDeg = Math.Atan2(sceneCorners[1].Y - sceneCorners[0].Y, sceneCorners[1].X - sceneCorners[0].X) * 180.0 / Math.PI;
+                                float cx = sceneCorners.Average(pt => pt.X);
+                                float cy = sceneCorners.Average(pt => pt.Y);
+
+                                if (gmfParams.DisplayMode == GmfDisplayMode.SceneLocalizationOnly)
+                                {
+                                    _destImage = sceneBgr.Clone();
+                                    OpenCvSharp.Point[] poly = sceneCorners.Select(pt => new OpenCvSharp.Point((int)Math.Round(pt.X), (int)Math.Round(pt.Y))).ToArray();
+                                    Cv2.Polylines(_destImage, new[] { poly }, true, new Scalar(0, 255, 0), 3, LineTypes.AntiAlias);
+                                    foreach (var pt in poly)
+                                        Cv2.Circle(_destImage, pt, 5, new Scalar(0, 0, 255), -1);
+
+                                    var centerPt = new OpenCvSharp.Point((int)Math.Round(cx), (int)Math.Round(cy));
+                                    Cv2.DrawMarker(_destImage, centerPt, new Scalar(0, 255, 255), MarkerTypes.Cross, 18, 2);
+                                    Cv2.PutText(_destImage, $"GMF Angle:{angleDeg:F1}deg (Inliers:{inlierCount})",
+                                        new OpenCvSharp.Point(Math.Max(10, centerPt.X - 95), Math.Max(22, centerPt.Y - 12)),
+                                        HersheyFonts.HersheySimplex, 0.52, new Scalar(0, 255, 255), 2, LineTypes.AntiAlias);
+                                }
+                                else
+                                {
+                                    _destImage = new Mat();
+                                    var inlierMatches = new List<DMatch>();
+                                    for (int i = 0; i < good.Count; i++)
+                                        if (maskBytes[i] != 0) inlierMatches.Add(good[i]);
+
+                                    Cv2.DrawMatches(queryBgr, kp1, sceneBgr, kp2, inlierMatches, _destImage,
+                                        matchColor: new Scalar(0, 230, 0), singlePointColor: new Scalar(120, 120, 120),
+                                        flags: DrawMatchesFlags.NotDrawSinglePoints);
+
+                                    OpenCvSharp.Point[] shiftedPoly = sceneCorners
+                                        .Select(pt => new OpenCvSharp.Point((int)Math.Round(pt.X) + queryBgr.Cols, (int)Math.Round(pt.Y))).ToArray();
+                                    Cv2.Polylines(_destImage, new[] { shiftedPoly }, true, new Scalar(0, 255, 255), 3, LineTypes.AntiAlias);
+                                }
+
+                                resultMessage += $": GMF RANSAC (Reproj={gmfParams.RansacReprojThreshold:F1}px) Inliers={inlierCount}/{good.Count}, Angle={angleDeg:F1}deg";
+                            }
+                        }
+                        break;
+
                 }
             });
 

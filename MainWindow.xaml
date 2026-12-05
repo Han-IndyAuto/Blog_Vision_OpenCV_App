@@ -2044,6 +2044,39 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- 호모그래피(RANSAC) 기반 기하 모델 파인더(GMF) 템플릿 (#55) -->
+        <DataTemplate DataType="{x:Type local:HomographyGmfParams}">
+            <StackPanel>
+                <TextBlock Text="Homography GMF (RANSAC Localization)" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Display Mode (표시 모드)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding DisplayModeSource}" SelectedItem="{Binding DisplayMode}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="RANSAC Reproj Threshold (재투영 허용 오차 px)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="1.0" Maximum="15.0" Value="{Binding RansacReprojThreshold}" VerticalAlignment="Center" TickFrequency="0.5" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding RansacReprojThreshold, StringFormat=F1}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Lowe's Ratio Threshold (매칭 비율)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="50"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="0.45" Maximum="0.95" Value="{Binding RatioThreshold}" VerticalAlignment="Center" TickFrequency="0.02" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding RatioThreshold, StringFormat=F2}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <TextBlock Text="Reference Model Path (기준 모델 이미지)" Margin="0,8,0,0"/>
+                <TextBox Text="{Binding TemplateImagePath}" Height="24" VerticalContentAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

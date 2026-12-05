@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Ninth Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #55 적용.
+- Part D 다섯 번째(최종) 단계로 호모그래피(RANSAC) 기반 기하 모델 파인더(GMF: Geometric Model Finder) 구현.
+- `Cv2.FindHomography(..., HomographyMethods.Ransac)`로 오매칭을 완전 배제한 Inlier 매칭선과 `Cv2.PerspectiveTransform()` 기반 4점 원근 외곽선·중심점·회전 각도 산출 기능 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Eighth Commit)
 **작성자:** indy  
 **검토자:** indy
