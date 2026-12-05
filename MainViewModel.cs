@@ -198,6 +198,7 @@ namespace Vision_OpenCV_App
                 "Video Background Subtraction (MOG2/KNN)",
                 "Optical Flow (LK / Farneback)",
                 "MeanShift & CamShift Tracking",
+                "OpenCV Tracking API (CSRT/KCF/MIL)",
 
             };
         }
@@ -417,6 +418,10 @@ namespace Vision_OpenCV_App
 
                 case "MeanShift & CamShift Tracking":
                     CurrentParameters = new MeanCamShiftParams();
+                    break;
+
+                case "OpenCV Tracking API (CSRT/KCF/MIL)":
+                    CurrentParameters = new ObjectTrackerApiParams();
                     break;
 
                 default:

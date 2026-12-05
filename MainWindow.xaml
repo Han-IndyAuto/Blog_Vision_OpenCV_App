@@ -2431,6 +2431,28 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- OpenCV Tracking API (CSRT / KCF / MIL) 템플릿 (#67) -->
+        <DataTemplate DataType="{x:Type local:ObjectTrackerApiParams}">
+            <StackPanel>
+                <TextBlock Text="OpenCV Tracking API (CSRT/KCF/MIL)" Margin="0,0,0,5" FontWeight="Bold"/>
+
+                <TextBlock Text="Tracker Algorithm (트래커 선택)" Margin="0,5,0,0"/>
+                <ComboBox ItemsSource="{Binding TrackerTypeSource}" SelectedItem="{Binding TrackerType}" Margin="0,2,0,0" Height="25"/>
+
+                <TextBlock Text="Simulation Frames (추적 프레임 수)" Margin="0,8,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="42"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider Grid.Column="0" Minimum="10" Maximum="40" Value="{Binding TotalFrames}" VerticalAlignment="Center" TickFrequency="2" IsSnapToTickEnabled="True"/>
+                    <TextBox Grid.Column="1" Text="{Binding TotalFrames}" Margin="5,0,0,0" TextAlignment="Center"/>
+                </Grid>
+
+                <CheckBox Content="Simulate Partial Occlusion (기둥 부분 가려짐)" IsChecked="{Binding SimulatePartialOcclusion}" Margin="0,8,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:AlgorithmParameters}">
             <TextBlock Text="설정 가능한 속성이 없습니다."
                 Foreground="Gray"

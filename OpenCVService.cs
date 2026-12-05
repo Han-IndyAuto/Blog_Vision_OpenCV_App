@@ -4603,6 +4603,110 @@ namespace Vision_OpenCV_App
                         }
                         break;
 
+                    case "OpenCV Tracking API (CSRT/KCF/MIL)":
+                        {
+                            if (parameters is ObjectTrackerApiParams trkParams)
+                            {
+                                using Mat bgBase = _srcImage.Channels() == 3 ? _srcImage.Clone() :
+                                    (_srcImage.Channels() == 4 ? _srcImage.CvtColor(ColorConversionCodes.BGRA2BGR) :
+                                     _srcImage.CvtColor(ColorConversionCodes.GRAY2BGR));
+                                int w = bgBase.Width, h = bgBase.Height;
+                                int frames = trkParams.TotalFrames;
+
+                                Mat RenderTrackerFrame(int f, out OpenCvSharp.Rect gtBox)
+                                {
+                                    Mat frame = bgBase.Clone();
+                                    double t = (double)f / Math.Max(1, frames - 1);
+                                    int bw = (int)(84 * (1.0 + 0.18 * t));
+                                    int bh = (int)(54 * (1.0 + 0.18 * t));
+                                    int x = (int)(w * (0.08 + 0.68 * t));
+                                    int y = (int)(h * (0.44 + 0.16 * Math.Sin(t * Math.PI * 1.4)));
+                                    gtBox = new OpenCvSharp.Rect(x, y, bw, bh);
+
+                                    // 풍부한 텍스처(HOG 특징)를 가진 이동 드론/셔틀 객체
+                                    Cv2.Rectangle(frame, gtBox, new Scalar(45, 70, 190), -1);
+                                    Cv2.Rectangle(frame, new OpenCvSharp.Rect(x + 8, y + 8, bw - 16, bh - 16), new Scalar(235, 240, 248), 2);
+                                    Cv2.Line(frame, new OpenCvSharp.Point(x + 8, y + 8), new OpenCvSharp.Point(x + bw - 8, y + bh - 8), new Scalar(40, 220, 250), 2);
+                                    Cv2.Line(frame, new OpenCvSharp.Point(x + bw - 8, y + 8), new OpenCvSharp.Point(x + 8, y + bh - 8), new Scalar(40, 220, 250), 2);
+                                    Cv2.Circle(frame, new OpenCvSharp.Point(x + bw / 2, y + bh / 2), 10, new Scalar(220, 120, 30), -1, LineTypes.AntiAlias);
+
+                                    // 부분 가려짐 테스트용 수직 기둥 장애물
+                                    if (trkParams.SimulatePartialOcclusion)
+                                    {
+                                        int px = (int)(w * 0.48);
+                                        Cv2.Rectangle(frame, new OpenCvSharp.Rect(px, 60, 26, h - 120), new Scalar(95, 102, 112), -1);
+                                        Cv2.Rectangle(frame, new OpenCvSharp.Rect(px, 60, 26, h - 120), new Scalar(60, 65, 72), 2);
+                                    }
+                                    return frame;
+                                }
+
+                                using Tracker tracker = trkParams.TrackerType switch
+                                {
+                                    TrackerApiModeOption.Tracker_KCF => OpenCvSharp.Tracking.TrackerKCF.Create(),
+                                    TrackerApiModeOption.Tracker_MIL => TrackerMIL.Create(),
+                                    _ => OpenCvSharp.Tracking.TrackerCSRT.Create()
+                                };
+
+                                using Mat f0 = RenderTrackerFrame(0, out OpenCvSharp.Rect initBox);
+                                tracker.Init(f0, initBox);
+                                OpenCvSharp.Rect curBox = initBox;
+
+                                var gtTrail = new List<OpenCvSharp.Point> { new OpenCvSharp.Point(initBox.X + initBox.Width / 2, initBox.Y + initBox.Height / 2) };
+                                var trkTrail = new List<OpenCvSharp.Point> { new OpenCvSharp.Point(initBox.X + initBox.Width / 2, initBox.Y + initBox.Height / 2) };
+                                int successFrames = 0;
+                                double errSum = 0;
+                                double lastIou = 0;
+                                OpenCvSharp.Rect lastGt = initBox;
+                                Mat lastFrame = f0.Clone();
+
+                                var sw = System.Diagnostics.Stopwatch.StartNew();
+                                for (int f = 1; f < frames; f++)
+                                {
+                                    lastFrame.Dispose();
+                                    lastFrame = RenderTrackerFrame(f, out lastGt);
+                                    gtTrail.Add(new OpenCvSharp.Point(lastGt.X + lastGt.Width / 2, lastGt.Y + lastGt.Height / 2));
+
+                                    bool ok = tracker.Update(lastFrame, ref curBox);
+                                    if (ok)
+                                    {
+                                        successFrames++;
+                                        var tc = new OpenCvSharp.Point(curBox.X + curBox.Width / 2, curBox.Y + curBox.Height / 2);
+                                        trkTrail.Add(tc);
+                                        double dx = tc.X - (lastGt.X + lastGt.Width / 2.0);
+                                        double dy = tc.Y - (lastGt.Y + lastGt.Height / 2.0);
+                                        errSum += Math.Sqrt(dx * dx + dy * dy);
+                                    }
+                                }
+                                sw.Stop();
+
+                                // 최종 프레임 IoU 계산
+                                OpenCvSharp.Rect inter = curBox.Intersect(lastGt);
+                                double interArea = inter.Width > 0 && inter.Height > 0 ? inter.Width * inter.Height : 0;
+                                double unionArea = curBox.Width * curBox.Height + lastGt.Width * lastGt.Height - interArea;
+                                lastIou = unionArea > 0 ? interArea / unionArea : 0;
+
+                                _destImage = lastFrame.Clone();
+                                lastFrame.Dispose();
+
+                                for (int i = 1; i < gtTrail.Count; i++)
+                                    Cv2.Line(_destImage, gtTrail[i - 1], gtTrail[i], new Scalar(230, 210, 40), 2, LineTypes.AntiAlias);
+                                for (int i = 1; i < trkTrail.Count; i++)
+                                    Cv2.Line(_destImage, trkTrail[i - 1], trkTrail[i], new Scalar(40, 235, 60), 2, LineTypes.AntiAlias);
+
+                                Cv2.Rectangle(_destImage, lastGt, new Scalar(230, 210, 40), 2);
+                                Cv2.Rectangle(_destImage, curBox, new Scalar(40, 235, 60), 3);
+
+                                double fps = (frames - 1) / Math.Max(0.001, sw.Elapsed.TotalSeconds);
+                                double avgErr = successFrames > 0 ? errSum / successFrames : 0;
+                                string tName = trkParams.TrackerType.ToString().Replace("Tracker_", "");
+                                Cv2.PutText(_destImage, $"{tName} Tracker | FPS={fps:F1} | AvgErr={avgErr:F1}px | IoU={lastIou:F2}", new OpenCvSharp.Point(14, 28), HersheyFonts.HersheySimplex, 0.58, new Scalar(40, 235, 60), 2, LineTypes.AntiAlias);
+                                Cv2.PutText(_destImage, "Cyan=GroundTruth, Green=Tracked", new OpenCvSharp.Point(14, 52), HersheyFonts.HersheySimplex, 0.46, new Scalar(220, 230, 240), 1, LineTypes.AntiAlias);
+
+                                resultMessage += $": {tName} ({frames}f, {sw.Elapsed.TotalMilliseconds:F1}ms, {fps:F1}FPS) AvgErr={avgErr:F2}px, IoU={lastIou:F2}";
+                            }
+                        }
+                        break;
+
                 }
             });
 

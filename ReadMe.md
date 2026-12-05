@@ -2,6 +2,21 @@
 ---
 
 
+## 📅 2026년 12월 05일 (Twenty-First Commit)
+**작성자:** indy  
+**검토자:** indy
+
+### 1. 개요
+- Blog 게시물 작성 코드: WPF와 OpenCV를 활용한 비전 프로그램 개발 방법 소개
+
+### 2. 진행 내용
+- WPF 기반의 OpenCV 영상처리 프로젝트 #67 적용.
+- Part G 네 번째 단계로 OpenCV Tracking API (`TrackerCSRT`, `TrackerKCF`, `TrackerMIL`) 객체 추적 비교 구현.
+- 부분 가려짐(Occlusion) 기둥 통과 시뮬레이션 및 Ground Truth 대비 FPS·평균 중심 오차(px)·IoU 정량 계측 기능 추가.
+
+---
+
+
 ## 📅 2026년 12월 05일 (Twentieth Commit)
 **작성자:** indy  
 **검토자:** indy

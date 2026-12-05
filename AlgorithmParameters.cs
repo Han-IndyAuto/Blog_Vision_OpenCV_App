@@ -3229,4 +3229,27 @@ namespace Vision_OpenCV_App
         public List<MeanCamShiftModeOption> ModeSource { get; } = Enum.GetValues(typeof(MeanCamShiftModeOption)).Cast<MeanCamShiftModeOption>().ToList();
     }
 
+    // OpenCV Tracking API (CSRT / KCF / MIL): 트래커 선택 열거형 (#67)
+    public enum TrackerApiModeOption
+    {
+        Tracker_CSRT, // CSRT (Channel & Spatial Reliability): 최고 정확도, 크기 변화·가려짐 강인
+        Tracker_KCF,  // KCF (Kernelized Correlation Filters): 초고속 실시간 추적
+        Tracker_MIL   // MIL (Multiple Instance Learning): OpenCV Core 기본 탑재 트래커
+    }
+
+    // OpenCV Tracking API 파라미터 클래스 (#67)
+    public class ObjectTrackerApiParams : AlgorithmParameters
+    {
+        private TrackerApiModeOption _trackerType = TrackerApiModeOption.Tracker_CSRT;
+        public TrackerApiModeOption TrackerType { get => _trackerType; set { if (_trackerType == value) return; _trackerType = value; OnPropertyChanged(); } }
+
+        private int _totalFrames = 24;
+        public int TotalFrames { get => _totalFrames; set { _totalFrames = Math.Clamp(value, 10, 40); OnPropertyChanged(); } }
+
+        private bool _simulatePartialOcclusion = true;
+        public bool SimulatePartialOcclusion { get => _simulatePartialOcclusion; set { if (_simulatePartialOcclusion == value) return; _simulatePartialOcclusion = value; OnPropertyChanged(); } }
+
+        public List<TrackerApiModeOption> TrackerTypeSource { get; } = Enum.GetValues(typeof(TrackerApiModeOption)).Cast<TrackerApiModeOption>().ToList();
+    }
+
 }
